@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">이전 충전 애니메이션</string>
+    <string name="xposed_description">SystemUI의 새 충전 애니메이션(NowBar/Indicator) 대신 이전 One UI의 충전 애니메이션을 표시합니다.</string>
+</resources>

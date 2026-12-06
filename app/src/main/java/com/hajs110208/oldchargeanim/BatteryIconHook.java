@@ -1,0 +1,252 @@
+package com.hajs110208.oldchargeanim;
+
+import android.content.res.Resources;
+import android.graphics.Canvas;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.lang.reflect.Field;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+import de.robv.android.xposed.XposedHelpers;
+
+/**
+ * 상태표시줄 배터리 아이콘을 One UI 6.1 스타일(세로형 아이콘 + 왼쪽 퍼센트 텍스트)로 바꾼다.
+ *
+ * 8.5 SystemUI 구조 (com.android.systemui.battery):
+ *   BatteryMeterView (LinearLayout) -> ImageView(mBatteryIconView) -> SamsungBatteryMeterDrawable
+ *   8.5 는 가로형 아이콘이고 퍼센트를 드로어블 안에 그린다. (getBatteryPercentView() == null)
+ *
+ * 후킹:
+ *   1) SamsungBatteryMeterDrawable.draw()               -> 6.1 방식으로 그리기 (실패 시 원래 draw)
+ *   2) SamsungBatteryMeterDrawable.getIntrinsicWidth/Height -> 6.1 크기
+ *   3) BatteryMeterView.scaleBatteryMeterViewsLegacy()  -> 아이콘 View 크기를 6.1 값(8x14dp)으로
+ *   4) BatteryMeterView.updateShowPercent/updatePercentText/onDarkChangedLegacy
+ *                                                       -> 아이콘 왼쪽 퍼센트 TextView 관리
+ */
+final class BatteryIconHook {
+
+    private static final String TAG = "[OldChargeAnim] ";
+    private static final String BASE = "com.android.systemui.battery.";
+
+    private static final Map<Object, TextView> PERCENT_VIEWS = new WeakHashMap<>();
+
+    private BatteryIconHook() {}
+
+    static void install(ClassLoader cl) {
+        try {
+            Class<?> drawableCls = XposedHelpers.findClass(BASE + "SamsungBatteryMeterDrawable", cl);
+            Class<?> viewCls = XposedHelpers.findClass(BASE + "BatteryMeterView", cl);
+
+            hookDrawable(drawableCls);
+            hookView(viewCls);
+            XposedBridge.log(TAG + "battery icon hooked (6.1 style)");
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "battery icon hook failed: " + t);
+        }
+    }
+
+    // ------------------------------------------------------------------ drawable
+
+    private static void hookDrawable(Class<?> drawableCls) {
+        XposedBridge.hookAllMethods(drawableCls, "draw", new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    if (param.args != null && param.args.length == 1
+                            && param.args[0] instanceof Canvas
+                            && LegacyBatteryRenderer.draw(param.thisObject, (Canvas) param.args[0])) {
+                        param.setResult(null); // 원래 draw 생략
+                    }
+                } catch (Throwable t) {
+                    // 원래 draw 로 폴백
+                }
+            }
+        });
+
+        XposedBridge.hookAllMethods(drawableCls, "getIntrinsicWidth", new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    param.setResult(LegacyBatteryRenderer.intrinsicWidthPx(density(param.thisObject)));
+                } catch (Throwable ignored) {
+                    // 원래 값 사용
+                }
+            }
+        });
+
+        XposedBridge.hookAllMethods(drawableCls, "getIntrinsicHeight", new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                try {
+                    param.setResult(LegacyBatteryRenderer.intrinsicHeightPx(density(param.thisObject)));
+                } catch (Throwable ignored) {
+                    // 원래 값 사용
+                }
+            }
+        });
+    }
+
+    private static float density(Object drawable) throws Exception {
+        Field f = drawable.getClass().getField("context");
+        android.content.Context ctx = (android.content.Context) f.get(drawable);
+        return ctx.getResources().getDisplayMetrics().density;
+    }
+
+    // ------------------------------------------------------------------ view
+
+    private static void hookView(Class<?> viewCls) {
+        XC_MethodHook afterLayoutScale = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                safe(() -> applyIconSize((View) param.thisObject));
+            }
+        };
+        XposedBridge.hookAllMethods(viewCls, "scaleBatteryMeterViewsLegacy", afterLayoutScale);
+
+        XC_MethodHook syncPercent = new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                safe(() -> syncPercentView((View) param.thisObject));
+            }
+        };
+        XposedBridge.hookAllMethods(viewCls, "updateShowPercent", syncPercent);
+        XposedBridge.hookAllMethods(viewCls, "updatePercentText", syncPercent);
+        XposedBridge.hookAllMethods(viewCls, "onDarkChangedLegacy", syncPercent);
+        XposedBridge.hookAllConstructors(viewCls, new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                safe(() -> {
+                    View v = (View) param.thisObject;
+                    if (v instanceof LinearLayout) {
+                        ((LinearLayout) v).setOrientation(LinearLayout.HORIZONTAL);
+                        ((LinearLayout) v).setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                    }
+                    applyIconSize(v);
+                    syncPercentView(v);
+                });
+            }
+        });
+    }
+
+    /** 아이콘 ImageView 를 6.1 크기(8x14dp * ratio)로 맞춘다. */
+    private static void applyIconSize(View view) throws Exception {
+        ImageView icon = (ImageView) getField(view, "mBatteryIconView");
+        if (icon == null) {
+            return;
+        }
+        float ratio = getFloat(view, "mRatio");
+        if (ratio <= 0f) {
+            ratio = 1f;
+        }
+        float density = view.getResources().getDisplayMetrics().density;
+        int w = LegacyBatteryRenderer.viewWidthPx(density, ratio);
+        int h = LegacyBatteryRenderer.viewHeightPx(density, ratio);
+
+        ViewGroup.LayoutParams cur = icon.getLayoutParams();
+        if (cur != null && cur.width == w && cur.height == h
+                && cur instanceof LinearLayout.LayoutParams
+                && ((LinearLayout.LayoutParams) cur).topMargin == 0) {
+            return; // 이미 적용됨 (불필요한 requestLayout 방지)
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(w, h);
+        lp.setMargins(0, 0, 0, 0);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        icon.setLayoutParams(lp);
+    }
+
+    /** 8.5 가 퍼센트를 표시해야 하는 조건일 때 아이콘 왼쪽에 퍼센트 TextView 를 둔다. */
+    private static void syncPercentView(View view) throws Exception {
+        if (!(view instanceof LinearLayout)) {
+            return;
+        }
+        LinearLayout root = (LinearLayout) view;
+
+        boolean notShowBg = getBool(view, "mNotShowBatteryBackgroundSamsungSetting");
+        int mode = getInt(view, "mShowPercentMode");
+        boolean direct = getBool(view, "mIsDirectPowerMode");
+        boolean show = ((notShowBg && mode != 2) || mode == 1 || mode == 3) && !direct;
+
+        TextView tv = PERCENT_VIEWS.get(view);
+        if (!show) {
+            if (tv != null) {
+                tv.setVisibility(View.GONE);
+            }
+            return;
+        }
+
+        Resources res = view.getResources();
+        float density = res.getDisplayMetrics().density;
+        float ratio = getFloat(view, "mRatio");
+        if (ratio <= 0f) {
+            ratio = 1f;
+        }
+
+        if (tv == null) {
+            tv = new TextView(view.getContext());
+            tv.setSingleLine(true);
+            tv.setIncludeFontPadding(false);
+            tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            lp.setMarginEnd(Math.round(2f * density)); // battery_level_margin_end (6.1)
+            root.addView(tv, 0, lp);
+            PERCENT_VIEWS.put(view, tv);
+        }
+        tv.setVisibility(View.VISIBLE);
+
+        // 글자 크기: 6.1 은 status_bar_clock_size(15dp) * ratio
+        float sizePx = 15f * density;
+        int id = res.getIdentifier("status_bar_clock_size", "dimen", view.getContext().getPackageName());
+        if (id != 0) {
+            sizePx = res.getDimensionPixelSize(id);
+        }
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx * ratio);
+
+        int level = getInt(view, "mLevel");
+        tv.setText(level >= 0 ? level + "%" : "");
+
+        int color = getInt(view, "mTextColor");
+        if (color != 0) {
+            tv.setTextColor(color);
+        }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private interface Action {
+        void run() throws Exception;
+    }
+
+    private static void safe(Action a) {
+        try {
+            a.run();
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "battery view update failed: " + t);
+        }
+    }
+
+    private static Object getField(Object o, String name) throws Exception {
+        return o.getClass().getField(name).get(o);
+    }
+
+    private static boolean getBool(Object o, String name) throws Exception {
+        return o.getClass().getField(name).getBoolean(o);
+    }
+
+    private static int getInt(Object o, String name) throws Exception {
+        return o.getClass().getField(name).getInt(o);
+    }
+
+    private static float getFloat(Object o, String name) throws Exception {
+        return o.getClass().getField(name).getFloat(o);
+    }
+}

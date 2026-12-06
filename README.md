@@ -1,0 +1,47 @@
+# OneUICharge61 (LSPosed 모듈)
+
+SystemUI(`com.android.systemui`)에 아래 두 가지를 적용합니다. 두 기능은 서로 독립적으로 동작합니다.
+
+## 1. 이전 충전 애니메이션
+새 방식(NowBar/Indicator) 대신 `ChargingViStyle.Old` → `ChargerAnimationView`(Lottie `charging_l*.json`)을 표시합니다.
+- 후킹: `ChargingAnimationController$BatteryInputs.<init>`, `AnimationSnapshot.<init>` 의 `ChargingViStyle` 인자를 `Old`로 교체
+
+## 2. 상태표시줄 배터리 아이콘 (One UI 6.1 스타일)
+가로형 아이콘 + 아이콘 안 퍼센트(8.5) → 세로형 아이콘(8x14dp) + 왼쪽 퍼센트 텍스트(6.1)
+- `SamsungBatteryMeterDrawable.draw()` 를 6.1 `LegacySamsungBatteryMeterDrawable.draw()` 방식으로 대체
+  (위 캡 + 아래 바닥 + 레벨 막대, 충전 번개 그라데이션, 4% 이하 경고 기호, 배터리 정보 없음 "X")
+- `getIntrinsicWidth/Height`, `BatteryMeterView.scaleBatteryMeterViewsLegacy()` 로 6.1 크기 적용
+- `BatteryMeterView.updateShowPercent/updatePercentText/onDarkChangedLegacy` 후킹으로 퍼센트 TextView 추가
+- 그리기에서 예외가 나면 원래 8.5 `draw()` 로 폴백
+
+적용 범위: **상단 상태표시줄**(`system_icons.xml`의 `BatteryMeterView`). 잠금화면 상태표시줄(Compose)과 AOD는 바꾸지 않습니다.
+6.1의 블링크(배터리 과열 시 깜빡임)와 Defender 방패 아이콘 변형은 구현하지 않았습니다.
+
+## 사용
+1. [Releases](https://github.com/hajs110208/OneUICharge61/releases)에서 최신 APK 설치
+2. LSPosed → 모듈 활성화 → 범위: **시스템 UI**
+3. 시스템 UI 재시작(또는 재부팅)
+
+## 동작 확인
+`logcat`에서 `[OldChargeAnim]` 검색:
+- `hooked, charging style forced to Old` — 충전 애니메이션 후킹 성공
+- `battery icon hooked (6.1 style)` — 배터리 아이콘 후킹 성공
+- 충전기를 꽂을 때 `PowerUI.ChargingAnimationUI` 로그의 `OverlayType`이 `Old`이면 이전 애니메이션 재생
+
+## 빌드 / 릴리스 (CI)
+- `main`에 푸시하면 `Release` 워크플로우가 [semantic-release](https://semantic-release.gitbook.io)로 커밋 메시지를 분석해
+  버전을 계산하고, APK를 빌드한 뒤 `CHANGELOG.md`, 태그, GitHub Release(APK 첨부)를 만듭니다.
+- PR / 다른 브랜치 푸시는 `Build` 워크플로우가 빌드만 검증하고 APK를 아티팩트로 올립니다.
+
+### 커밋 메시지 규칙 (Conventional Commits)
+| 접두어 | 버전 |
+| --- | --- |
+| `fix: ...` | patch (1.0.0 → 1.0.1) |
+| `feat: ...` | minor (1.0.0 → 1.1.0) |
+| `feat!: ...` 또는 본문에 `BREAKING CHANGE:` | major (1.0.0 → 2.0.0) |
+| `docs:`, `chore:`, `ci:`, `refactor:` 등 | 릴리스 없음 |
+
+### 서명 키 (선택)
+시크릿이 없으면 매 빌드가 서로 다른 디버그 키로 서명되어, 이전 버전 위에 덮어쓰기 설치가 안 될 수 있습니다.
+고정 키를 쓰려면 저장소 Settings → Secrets and variables → Actions 에 아래를 등록하세요.
+`KEYSTORE_BASE64`(키스토어 파일을 base64로 인코딩), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`
