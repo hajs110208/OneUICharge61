@@ -1,0 +1,16 @@
+{
+  "name": "oneuicharge61",
+  "version": "0.0.0-development",
+  "private": true,
+  "description": "LSPosed module: legacy One UI charging animation and 6.1 style battery icon",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hajs110208/OneUICharge61.git"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "^6.0.3",
+    "@semantic-release/exec": "^7.0.3",
+    "@semantic-release/git": "^10.0.1",
+    "semantic-release": "^24.2.0"
+  }
+}
