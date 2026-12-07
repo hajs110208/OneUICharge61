@@ -41,6 +41,7 @@ final class BatteryIconHook {
 
     private static final Map<Object, TextView> PERCENT_VIEWS = new WeakHashMap<>();
     private static final java.util.Set<TextView> CLOCKS = java.util.Collections.newSetFromMap(new WeakHashMap<TextView, Boolean>());
+    private static final Map<Object, Integer> BATTERY_TINTS = new WeakHashMap<>();
 
     private BatteryIconHook() {}
 
@@ -125,6 +126,30 @@ final class BatteryIconHook {
         XposedBridge.hookAllMethods(viewCls, "updateShowPercent", syncPercent);
         XposedBridge.hookAllMethods(viewCls, "updatePercentText", syncPercent);
         XposedBridge.hookAllMethods(viewCls, "onDarkChangedLegacy", syncPercent);
+        XposedBridge.hookAllMethods(viewCls, "onDarkChanged", new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                try {
+                    Object[] args = param.args;
+                    if (args == null || args.length < 3 || !(param.thisObject instanceof View)) return;
+                    View batteryView = (View) param.thisObject;
+                    int tint = (Integer) args[2];
+                    java.util.ArrayList<?> areas = args[0] instanceof java.util.ArrayList
+                            ? (java.util.ArrayList<?>) args[0] : null;
+                    int resolved = tint;
+                    try {
+                        Class<?> dispatcher = batteryView.getClass().getClassLoader()
+                                .loadClass("com.android.systemui.plugins.DarkIconDispatcher");
+                        java.lang.reflect.Method getTint = dispatcher.getMethod(
+                                "getTint", java.util.Collection.class, View.class, int.class);
+                        resolved = (Integer) getTint.invoke(null, areas, batteryView, tint);
+                    } catch (Throwable ignored) { }
+                    applyBatteryTint(batteryView, resolved);
+                } catch (Throwable t) {
+                    XposedBridge.log(TAG + "battery tint callback failed: " + t);
+                }
+            }
+        });
         XposedBridge.hookAllConstructors(viewCls, new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
@@ -218,10 +243,9 @@ final class BatteryIconHook {
         int level = getInt(view, "mLevel");
         tv.setText(level >= 0 ? level + "%" : "");
 
-        int color = clockColor(view);
-        if (color == 0) {
-            color = getInt(view, "mTextColor");
-        }
+        Integer tint = BATTERY_TINTS.get(view);
+        int color = tint != null ? tint : clockColor(view);
+        if (tint == null && color == 0) color = getInt(view, "mTextColor");
         tv.setTextColor(color);
     }
 
@@ -251,7 +275,31 @@ final class BatteryIconHook {
         }
     }
 
+    private static void applyBatteryTint(View batteryView, int color) {
+        BATTERY_TINTS.put(batteryView, color);
+        TextView percent = PERCENT_VIEWS.get(batteryView);
+        if (percent != null) percent.setTextColor(color);
+        try {
+            ImageView icon = (ImageView) getField(batteryView, "mBatteryIconView");
+            if (icon != null) {
+                Drawable drawable = icon.getDrawable();
+                if (drawable != null) {
+                    synchronized (BATTERY_TINTS) {
+                        BATTERY_TINTS.put(drawable, color);
+                    }
+                    drawable.invalidateSelf();
+                }
+                icon.invalidate();
+            }
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "battery icon tint failed: " + t);
+        }
+        batteryView.invalidate();
+    }
+
     private static int clockColor(Object batteryView) {
+        Integer directTint = BATTERY_TINTS.get(batteryView);
+        if (directTint != null) return directTint;
         int sharedColor = LegacyBatteryView.getClockTextColor();
         if (sharedColor != 0) return sharedColor;
         Object target = batteryView;
