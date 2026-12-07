@@ -38,6 +38,7 @@ final class BatteryIconHook {
     private static final String BASE = "com.android.systemui.battery.";
 
     private static final Map<Object, TextView> PERCENT_VIEWS = new WeakHashMap<>();
+    private static final java.util.Set<TextView> CLOCKS = java.util.Collections.newSetFromMap(new WeakHashMap<TextView, Boolean>());
 
     private BatteryIconHook() {}
 
@@ -48,6 +49,7 @@ final class BatteryIconHook {
 
             hookDrawable(drawableCls);
             hookView(viewCls);
+            hookClock(cl);
             XposedBridge.log(TAG + "battery icon hooked (6.1 style)");
         } catch (Throwable t) {
             XposedBridge.log(TAG + "battery icon hook failed: " + t);
@@ -63,7 +65,7 @@ final class BatteryIconHook {
                 try {
                     if (param.args != null && param.args.length == 1
                             && param.args[0] instanceof Canvas
-                            && LegacyBatteryRenderer.draw(param.thisObject, (Canvas) param.args[0])) {
+                            && LegacyBatteryRenderer.draw(param.thisObject, (Canvas) param.args[0], clockColor(param.thisObject))) {
                         param.setResult(null); // 원래 draw 생략
                     }
                 } catch (Throwable t) {
@@ -214,12 +216,42 @@ final class BatteryIconHook {
         int level = getInt(view, "mLevel");
         tv.setText(level >= 0 ? level + "%" : "");
 
-        int color = getInt(view, "mTextColor");
-        if (color != 0) {
-            tv.setTextColor(color);
+        int color = clockColor(view);
+        if (color == 0) {
+            color = getInt(view, "mTextColor");
+        }
+        tv.setTextColor(color);
+    }
+
+    private static void hookClock(ClassLoader cl) {
+        try {
+            Class<?> clock = cl.loadClass("com.android.systemui.statusbar.policy.Clock");
+            XposedBridge.hookAllConstructors(clock, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (param.thisObject instanceof TextView) {
+                        CLOCKS.add((TextView) param.thisObject);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "clock lookup failed: " + t);
         }
     }
 
+    private static int clockColor(Object batteryView) {
+        if (!(batteryView instanceof View)) return 0;
+        View root = ((View) batteryView).getRootView();
+        TextView best = null;
+        for (TextView clock : new java.util.ArrayList<>(CLOCKS)) {
+            if (clock.isAttachedToWindow() && clock.getVisibility() == View.VISIBLE
+                    && clock.getRootView() == root
+                    && (best == null || (clock.isShown() && !best.isShown()))) {
+                best = clock;
+            }
+        }
+        return best == null ? 0 : best.getCurrentTextColor();
+    }
     // ------------------------------------------------------------------ helpers
 
     private interface Action {
