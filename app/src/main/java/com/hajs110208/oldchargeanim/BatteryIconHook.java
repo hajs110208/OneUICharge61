@@ -32,6 +32,7 @@ import de.robv.android.xposed.XposedHelpers;
  *   3) BatteryMeterView.scaleBatteryMeterViewsLegacy()  -> 아이콘 View 크기를 6.1 값(8x14dp)으로
  *   4) BatteryMeterView.updateShowPercent/updatePercentText/onDarkChangedLegacy
  *                                                       -> 아이콘 왼쪽 퍼센트 TextView 관리
+ * umok
  */
 final class BatteryIconHook {
 
