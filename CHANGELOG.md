@@ -1,3 +1,10 @@
+## [1.1.14](https://github.com/hajs110208/OneUICharge61/compare/v1.1.13...v1.1.14) (2026-12-07)
+
+
+### Bug Fixes
+
+* publish the battery body overlap fix as a release ([bbd48f3](https://github.com/hajs110208/OneUICharge61/commit/bbd48f36a0b1a5a11dc2631473e809b015005448))
+
 ## [1.1.13](https://github.com/hajs110208/OneUICharge61/compare/v1.1.12...v1.1.13) (2026-12-07)
 
 
