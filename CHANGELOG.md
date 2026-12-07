@@ -1,3 +1,10 @@
+## [1.1.1](https://github.com/hajs110208/OneUICharge61/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* invert battery icon color mapping so it matches the status bar tint ([7ff7c20](https://github.com/hajs110208/OneUICharge61/commit/7ff7c209b8d878c15eb0b0aadf6a68b2ce29cdc6))
+
 # [1.1.0](https://github.com/hajs110208/OneUICharge61/compare/v1.0.1...v1.1.0) (2026-12-07)
 
 
