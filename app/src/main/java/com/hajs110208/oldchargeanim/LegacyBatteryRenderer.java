@@ -137,6 +137,10 @@ final class LegacyBatteryRenderer {
 
     /** @return true 면 그렸음(원래 draw 생략), false 면 원래 draw 실행 */
     static boolean draw(Object drawableObj, Canvas canvas) {
+        return draw(drawableObj, canvas, 0);
+    }
+
+    static boolean draw(Object drawableObj, Canvas canvas, int clockColor) {
         try {
             if (!init(drawableObj)) {
                 return false;
@@ -174,8 +178,8 @@ final class LegacyBatteryRenderer {
             }
 
             float dark = clamp01(fDark.getFloat(drawableObj));
-            int frameColor = fTint.getInt(drawableObj);
-            int levelColor = fLevelColor.getInt(drawableObj);
+            int frameColor = clockColor != 0 ? clockColor : fTint.getInt(drawableObj);
+            int levelColor = clockColor != 0 ? clockColor : fLevelColor.getInt(drawableObj);
             drawState(canvas, w, h, level, plugged, charging, status, online, direct, dark,
                     frameColor, levelColor, errorColor(ctx), ctx);
             return true;
