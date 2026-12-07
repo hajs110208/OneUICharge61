@@ -28,7 +28,7 @@ final class LegacyBatteryView extends LinearLayout {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int DARK = 0xFF141414;
 
-    /** DarkIconDispatcher 가 보낸 값 (다른 아이콘과 동일한 입력). */
+    /** 시계의 실시간 텍스트 색상을 배터리 퍼센티지와 아이콘에 공통 적용한다. */
     private static java.util.ArrayList<?> sAreas;
     private static int sRawTint;
     private static boolean sHaveTint;
