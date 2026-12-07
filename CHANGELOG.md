@@ -1,3 +1,10 @@
+## [1.1.9](https://github.com/hajs110208/OneUICharge61/compare/v1.1.8...v1.1.9) (2026-12-07)
+
+
+### Bug Fixes
+
+* sync battery tint with the live clock color every frame ([2b60fb9](https://github.com/hajs110208/OneUICharge61/commit/2b60fb954759ef7e65fce726378231be285fd5c6))
+
 ## [1.1.8](https://github.com/hajs110208/OneUICharge61/compare/v1.1.7...v1.1.8) (2026-12-07)
 
 
