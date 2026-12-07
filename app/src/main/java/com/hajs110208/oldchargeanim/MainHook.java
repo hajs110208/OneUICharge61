@@ -55,6 +55,7 @@ public class MainHook implements IXposedHookLoadPackage {
 
             hookConstructors(cl, BASE + "ChargingAnimationController$BatteryInputs", forceOld);
             hookConstructors(cl, BASE + "AnimationSnapshot", forceOld);
+            hookDecision(cl);
             XposedBridge.log(TAG + "hooked, charging style forced to Old");
         } catch (Throwable t) {
             // SystemUI 버전이 달라 클래스가 없으면 조용히 무시 (부팅에 영향 없음)
@@ -63,6 +64,50 @@ public class MainHook implements IXposedHookLoadPackage {
 
         // 상태표시줄 배터리 아이콘 (One UI 6.1 스타일) - 위 기능과 독립적으로 동작
         BatteryIconHook.install(lpparam.classLoader);
+    }
+
+    /**
+     * 8.5 의 판단 로직(ChargingAnimationController$start$$inlined$map$1$2.emit)은
+     * ChargingViStyle.Old 를 OverlayType 으로 매핑하지 않아 "Skip[UnknownStyle]" 로 건너뛴다.
+     * (logcat: PowerUI.ChargingAnimationCtrl: Skip[UnknownStyle] ... extra=style=Old)
+     * 반면 OverlayType.Old 의 재생 코드(ChargerAnimationView 인플레이트)는 그대로 남아 있으므로,
+     * UnknownStyle 스킵 결정을 PLAY + OverlayType.Old 로 바꿔준다.
+     */
+    private static void hookDecision(ClassLoader cl) {
+        try {
+            Class<?> decisionCls = XposedHelpers.findClass(BASE + "ChargingAnimationDecision", cl);
+            Class<?> uiActionCls = XposedHelpers.findClass(BASE + "UiAction", cl);
+            Class<?> overlayCls = XposedHelpers.findClass(BASE + "OverlayType", cl);
+            final Object play = XposedHelpers.getStaticObjectField(uiActionCls, "PLAY");
+            final Object oldOverlay = XposedHelpers.getStaticObjectField(overlayCls, "Old");
+
+            XposedBridge.hookAllConstructors(decisionCls, new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    try {
+                        Object[] a = param.args;
+                        // (UiAction, OverlayType, StopReason, SwitchReason, SkipReason, boolean, String)
+                        if (a == null || a.length != 7 || a[4] == null) {
+                            return;
+                        }
+                        if ("UnknownStyle".equals(String.valueOf(a[4]))) {
+                            a[0] = play;
+                            a[1] = oldOverlay;
+                            a[2] = null;
+                            a[3] = null;
+                            a[4] = null;
+                            a[5] = Boolean.TRUE; // playSound
+                            a[6] = null;
+                            XposedBridge.log(TAG + "UnknownStyle skip -> PLAY(Old)");
+                        }
+                    } catch (Throwable t) {
+                        XposedBridge.log(TAG + "decision hook error: " + t);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "decision hook failed: " + t);
+        }
     }
 
     private static void hookConstructors(ClassLoader cl, String className, XC_MethodHook hook) {
