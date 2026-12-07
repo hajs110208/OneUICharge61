@@ -1,3 +1,11 @@
+## [1.1.10](https://github.com/hajs110208/OneUICharge61/compare/v1.1.9...v1.1.10) (2026-12-07)
+
+
+### Bug Fixes
+
+* ignore hidden clocks when syncing battery tint ([feb8cf1](https://github.com/hajs110208/OneUICharge61/commit/feb8cf111d3e69068c2250a7a6bf02f2a49f8be7))
+* prefer drawable tint and visible clock color ([32ee791](https://github.com/hajs110208/OneUICharge61/commit/32ee79116176c0830a1ce0493bd116b1dac220a8))
+
 ## [1.1.9](https://github.com/hajs110208/OneUICharge61/compare/v1.1.8...v1.1.9) (2026-12-07)
 
 
