@@ -298,6 +298,9 @@ final class BatteryIconHook {
     }
 
     private static int clockColor(Object batteryView) {
+        Integer directTint = BATTERY_TINTS.get(batteryView);
+        if (directTint != null) return directTint;
+
         Object target = batteryView;
         if (target instanceof Drawable) {
             target = ((Drawable) target).getCallback();
@@ -306,7 +309,7 @@ final class BatteryIconHook {
         View root = target instanceof View ? ((View) target).getRootView() : null;
         TextView best = null;
         for (TextView clock : new java.util.ArrayList<>(CLOCKS)) {
-            if (!clock.isAttachedToWindow() || clock.getVisibility() != View.VISIBLE) {
+            if (!clock.isAttachedToWindow() || clock.getVisibility() != View.VISIBLE || !clock.isShown()) {
                 continue;
             }
             boolean sameRoot = root != null && clock.getRootView() == root;
@@ -321,8 +324,6 @@ final class BatteryIconHook {
             return best.getCurrentTextColor();
         }
 
-        Integer directTint = BATTERY_TINTS.get(batteryView);
-        if (directTint != null) return directTint;
         int sharedColor = LegacyBatteryView.getClockTextColor();
         return sharedColor;
     }
