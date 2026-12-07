@@ -1,3 +1,10 @@
+## [1.1.12](https://github.com/hajs110208/OneUICharge61/compare/v1.1.11...v1.1.12) (2026-12-07)
+
+
+### Bug Fixes
+
+* use the shade header battery theme for the quick panel battery color ([74c000c](https://github.com/hajs110208/OneUICharge61/commit/74c000c7e60ebba71faaa29c4528d8531735b64a))
+
 ## [1.1.11](https://github.com/hajs110208/OneUICharge61/compare/v1.1.10...v1.1.11) (2026-12-07)
 
 
