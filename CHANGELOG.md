@@ -1,3 +1,10 @@
+## [1.1.5](https://github.com/hajs110208/OneUICharge61/compare/v1.1.4...v1.1.5) (2026-12-07)
+
+
+### Bug Fixes
+
+* color ([3be6a18](https://github.com/hajs110208/OneUICharge61/commit/3be6a18c0cbddd769c4df1d0eba61a81ea75e723))
+
 ## [1.1.4](https://github.com/hajs110208/OneUICharge61/compare/v1.1.3...v1.1.4) (2026-12-07)
 
 
