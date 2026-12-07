@@ -1,3 +1,10 @@
+## [1.1.11](https://github.com/hajs110208/OneUICharge61/compare/v1.1.10...v1.1.11) (2026-12-07)
+
+
+### Bug Fixes
+
+* subscribe the battery view to DarkIconDispatcher like other status bar icons ([3f72538](https://github.com/hajs110208/OneUICharge61/commit/3f725389f65b290c0103a33462464154d4e752c4))
+
 ## [1.1.10](https://github.com/hajs110208/OneUICharge61/compare/v1.1.9...v1.1.10) (2026-12-07)
 
 
