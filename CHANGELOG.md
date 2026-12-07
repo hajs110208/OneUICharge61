@@ -1,3 +1,10 @@
+## [1.1.7](https://github.com/hajs110208/OneUICharge61/compare/v1.1.6...v1.1.7) (2026-12-07)
+
+
+### Bug Fixes
+
+* apply SystemUI dark tint to battery icon and percent ([3238de9](https://github.com/hajs110208/OneUICharge61/commit/3238de9ddd878632113e2b928c942f13c5b38b12))
+
 ## [1.1.6](https://github.com/hajs110208/OneUICharge61/compare/v1.1.5...v1.1.6) (2026-12-07)
 
 
