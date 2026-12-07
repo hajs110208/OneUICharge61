@@ -106,8 +106,8 @@ final class ComposeBatteryHook {
                     @Override
                     protected void afterHookedMethod(MethodHookParam param) {
                         try {
-                            LegacyBatteryView.onTint(
-                                    ((android.widget.TextView) param.thisObject).getCurrentTextColor());
+                            Object[] a = param.args;
+                            LegacyBatteryView.onDark((java.util.ArrayList<?>) a[0], (Integer) a[2], cl);
                         } catch (Throwable ignored) {
                             // 틴트 동기화 실패 시 기본 색 사용
                         }

@@ -28,21 +28,42 @@ final class LegacyBatteryView extends LinearLayout {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int DARK = 0xFF141414;
 
-    /** 상태표시줄 시계의 현재 틴트 (DarkIconDispatcher 결과). 0 이면 아직 모름. */
-    private static int sTint;
+    /** DarkIconDispatcher 가 보낸 값 (다른 아이콘과 동일한 입력). */
+    private static java.util.ArrayList<?> sAreas;
+    private static int sRawTint;
+    private static boolean sHaveTint;
+    private static java.lang.reflect.Method sGetTint;
     private static final java.util.Set<LegacyBatteryView> VIEWS =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<LegacyBatteryView, Boolean>());
 
-    /** 시계 색이 바뀔 때 호출: 모든 배터리 뷰를 같은 색으로 갱신. */
-    static void onTint(int tint) {
-        sTint = tint;
+    /** DarkReceiver.onDarkChanged(areas, darkIntensity, tint) 와 같은 값으로 갱신. */
+    static void onDark(java.util.ArrayList<?> areas, int rawTint, ClassLoader cl) {
+        try {
+            if (sGetTint == null) {
+                Class<?> d = cl.loadClass("com.android.systemui.plugins.DarkIconDispatcher");
+                sGetTint = d.getMethod("getTint", java.util.Collection.class, View.class, int.class);
+            }
+        } catch (Throwable t) {
+            return;
+        }
+        sAreas = areas == null ? null : new java.util.ArrayList<Object>(areas);
+        sRawTint = rawTint;
+        sHaveTint = true;
         for (LegacyBatteryView v : new java.util.ArrayList<>(VIEWS)) {
             v.refresh();
         }
     }
 
+    /** 다른 상태표시줄 아이콘과 같은 규칙(DarkIconDispatcher.getTint)으로 이 뷰의 색을 정한다. */
     private int tint() {
-        return sTint != 0 ? sTint : (lightIcons ? WHITE : DARK);
+        if (sHaveTint && sGetTint != null) {
+            try {
+                return (Integer) sGetTint.invoke(null, sAreas, this, sRawTint);
+            } catch (Throwable ignored) {
+                // 아래 기본값 사용
+            }
+        }
+        return lightIcons ? WHITE : DARK;
     }
 
     private static boolean isDarkColor(int c) {
@@ -176,6 +197,16 @@ final class LegacyBatteryView extends LinearLayout {
             percent.setText(level + "%");
         }
         icon.invalidate();
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (changed && sHaveTint) {
+            // 위치가 정해지면 영역(areas) 판정이 달라질 수 있음
+            percent.setTextColor(tint());
+            icon.invalidate();
+        }
     }
 
     private final class IconView extends View {
