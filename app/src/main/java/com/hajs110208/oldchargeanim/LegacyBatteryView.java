@@ -32,6 +32,7 @@ final class LegacyBatteryView extends LinearLayout {
     private static java.util.ArrayList<?> sAreas;
     private static int sRawTint;
     private static boolean sHaveTint;
+    private static volatile int sClockTextColor;
     private static java.lang.reflect.Method sGetTint;
     private static final java.util.Set<LegacyBatteryView> VIEWS =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<LegacyBatteryView, Boolean>());
@@ -57,12 +58,20 @@ final class LegacyBatteryView extends LinearLayout {
     private static final java.util.Set<TextView> CLOCKS =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<TextView, Boolean>());
 
+    static void setClockTextColor(int color) {
+        sClockTextColor = color;
+        for (LegacyBatteryView v : new java.util.ArrayList<>(VIEWS)) v.refresh();
+    }
+
+    static int getClockTextColor() { return sClockTextColor; }
+
     static void registerClock(TextView clock) {
         CLOCKS.add(clock);
     }
 
     /** 같은 창에 있는 보이는 상태표시줄 시계의 현재 글자색 (다른 아이콘과 항상 같은 상태). 없으면 0. */
     private int clockColor() {
+        if (sClockTextColor != 0) return sClockTextColor;
         View root = getRootView();
         TextView best = null;
         for (TextView c : new java.util.ArrayList<>(CLOCKS)) {
