@@ -78,11 +78,11 @@ final class LegacyBatteryView extends LinearLayout {
         TextView best = null;
         int bestScore = -1;
         for (TextView c : new java.util.ArrayList<>(CLOCKS)) {
-            if (!c.isAttachedToWindow()) {
+            // 숨겨진 상태표시줄/퀵패널 시계의 색을 가져오지 않는다.
+            if (!c.isAttachedToWindow() || c.getVisibility() != View.VISIBLE || !c.isShown()) {
                 continue;
             }
-            int score = (c.getRootView() == root ? 4 : 0) + (c.isShown() ? 2 : 0)
-                    + (c.getVisibility() == View.VISIBLE ? 1 : 0);
+            int score = c.getRootView() == root ? 2 : 1;
             if (score > bestScore) {
                 best = c;
                 bestScore = score;
