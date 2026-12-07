@@ -1,3 +1,10 @@
+## [1.1.4](https://github.com/hajs110208/OneUICharge61/compare/v1.1.3...v1.1.4) (2026-12-07)
+
+
+### Bug Fixes
+
+* take the battery color from the live status bar clock so it never drifts from other icons ([4b03502](https://github.com/hajs110208/OneUICharge61/commit/4b035023e1ff314927c4f429ecd0296acb2e6166))
+
 ## [1.1.3](https://github.com/hajs110208/OneUICharge61/compare/v1.1.2...v1.1.3) (2026-12-07)
 
 
