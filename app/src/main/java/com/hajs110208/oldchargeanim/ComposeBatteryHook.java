@@ -101,6 +101,24 @@ final class ComposeBatteryHook {
                 }
             });
             try {
+                Class<?> dispatcher = cl.loadClass(
+                        "com.android.systemui.statusbar.phone.DarkIconDispatcherImpl");
+                XposedBridge.hookAllConstructors(dispatcher, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            int id = param.args != null && param.args.length > 0
+                                    && param.args[0] instanceof Integer ? (Integer) param.args[0] : 0;
+                            LegacyBatteryView.registerDispatcher(param.thisObject, id, cl);
+                        } catch (Throwable ignored) {
+                            // 시계 기반 대체 경로 사용
+                        }
+                    }
+                });
+            } catch (Throwable t) {
+                XposedBridge.log(TAG + "dark dispatcher hook failed: " + t);
+            }
+            try {
                 Class<?> clock = cl.loadClass("com.android.systemui.statusbar.policy.Clock");
                 XposedBridge.hookAllConstructors(clock, new XC_MethodHook() {
                     @Override

@@ -107,12 +107,108 @@ final class LegacyBatteryView extends LinearLayout {
                 }
             };
 
+    // ---- DarkIconDispatcher 직접 구독 (다른 아이콘/시계와 완전히 같은 입력) ----
+    private static final java.util.Map<Integer, java.lang.ref.WeakReference<Object>> DISPATCHERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile ClassLoader sCl;
+
+    static void registerDispatcher(Object dispatcher, int displayId, ClassLoader cl) {
+        sCl = cl;
+        DISPATCHERS.put(displayId, new java.lang.ref.WeakReference<>(dispatcher));
+    }
+
+    private Object receiverProxy;
+    private Object attachedDispatcher;
+    private java.util.ArrayList<Object> dAreas;
+    private int dRaw;
+    private boolean dHave;
+
+    private void registerDark() {
+        if (attachedDispatcher != null || sCl == null) {
+            return;
+        }
+        try {
+            int did = 0;
+            try {
+                android.view.Display d = getDisplay();
+                if (d != null) {
+                    did = d.getDisplayId();
+                }
+            } catch (Throwable ignored) {
+                // 기본 디스플레이 사용
+            }
+            java.lang.ref.WeakReference<Object> ref = DISPATCHERS.get(did);
+            Object disp = ref == null ? null : ref.get();
+            if (disp == null && !DISPATCHERS.isEmpty()) {
+                ref = DISPATCHERS.values().iterator().next();
+                disp = ref.get();
+            }
+            if (disp == null) {
+                return;
+            }
+            if (sGetTint == null) {
+                Class<?> d = sCl.loadClass("com.android.systemui.plugins.DarkIconDispatcher");
+                sGetTint = d.getMethod("getTint", java.util.Collection.class, View.class, int.class);
+            }
+            Class<?> rc = sCl.loadClass(
+                    "com.android.systemui.plugins.DarkIconDispatcher$DarkReceiver");
+            receiverProxy = java.lang.reflect.Proxy.newProxyInstance(sCl, new Class<?>[]{rc},
+                    new java.lang.reflect.InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, java.lang.reflect.Method m, Object[] a) {
+                            switch (m.getName()) {
+                                case "onDarkChanged":
+                                    onDarkFromDispatcher((java.util.ArrayList<?>) a[0], (Integer) a[2]);
+                                    return null;
+                                case "equals":
+                                    return proxy == a[0];
+                                case "hashCode":
+                                    return System.identityHashCode(proxy);
+                                case "toString":
+                                    return "OldChargeAnimDarkReceiver";
+                                default:
+                                    return null; // onDarkChangedWithContrast 등
+                            }
+                        }
+                    });
+            attachedDispatcher = disp;
+            // 등록 즉시 현재 값으로 onDarkChanged 가 호출된다
+            disp.getClass().getMethod("addDarkReceiver", rc).invoke(disp, receiverProxy);
+        } catch (Throwable t) {
+            attachedDispatcher = null;
+            receiverProxy = null;
+        }
+    }
+
+    private void unregisterDark() {
+        try {
+            if (attachedDispatcher != null && receiverProxy != null) {
+                Class<?> rc = sCl.loadClass(
+                        "com.android.systemui.plugins.DarkIconDispatcher$DarkReceiver");
+                attachedDispatcher.getClass().getMethod("removeDarkReceiver", rc)
+                        .invoke(attachedDispatcher, receiverProxy);
+            }
+        } catch (Throwable ignored) {
+            // 이미 해제됨
+        }
+        attachedDispatcher = null;
+        receiverProxy = null;
+    }
+
+    private void onDarkFromDispatcher(java.util.ArrayList<?> areas, int raw) {
+        dAreas = areas == null ? null : new java.util.ArrayList<Object>(areas);
+        dRaw = raw;
+        dHave = true;
+        refresh();
+    }
+
     private int lastTint;
 
     private final Runnable poll = new Runnable() {
         @Override
         public void run() {
             try {
+                registerDark();
                 if (tint() != lastTint) {
                     refresh();
                 }
@@ -125,6 +221,13 @@ final class LegacyBatteryView extends LinearLayout {
 
     /** 다른 상태표시줄 아이콘과 같은 규칙(DarkIconDispatcher.getTint)으로 이 뷰의 색을 정한다. */
     private int tint() {
+        if (dHave && sGetTint != null) {
+            try {
+                return (Integer) sGetTint.invoke(null, dAreas, this, dRaw);
+            } catch (Throwable ignored) {
+                // 아래 대체 경로 사용
+            }
+        }
         int c = clockColor();
         if (c != 0) {
             return c;
@@ -218,6 +321,7 @@ final class LegacyBatteryView extends LinearLayout {
         super.onAttachedToWindow();
         removeCallbacks(poll);
         postDelayed(poll, 250);
+        registerDark();
         try {
             getViewTreeObserver().addOnPreDrawListener(preDraw);
         } catch (Throwable ignored) {
@@ -241,6 +345,8 @@ final class LegacyBatteryView extends LinearLayout {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         removeCallbacks(poll);
+        unregisterDark();
+        dHave = false;
         try {
             getViewTreeObserver().removeOnPreDrawListener(preDraw);
         } catch (Throwable ignored) {
