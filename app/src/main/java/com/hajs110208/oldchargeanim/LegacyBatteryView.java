@@ -54,8 +54,50 @@ final class LegacyBatteryView extends LinearLayout {
         }
     }
 
+    private static final java.util.Set<TextView> CLOCKS =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<TextView, Boolean>());
+
+    static void registerClock(TextView clock) {
+        CLOCKS.add(clock);
+    }
+
+    /** 같은 창에 있는 보이는 상태표시줄 시계의 현재 글자색 (다른 아이콘과 항상 같은 상태). 없으면 0. */
+    private int clockColor() {
+        View root = getRootView();
+        TextView best = null;
+        for (TextView c : new java.util.ArrayList<>(CLOCKS)) {
+            if (c.isAttachedToWindow() && c.getVisibility() == View.VISIBLE
+                    && c.getRootView() == root) {
+                if (best == null || c.isShown() && !best.isShown()) {
+                    best = c;
+                }
+            }
+        }
+        return best == null ? 0 : best.getCurrentTextColor();
+    }
+
+    private int lastTint;
+
+    private final Runnable poll = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                if (tint() != lastTint) {
+                    refresh();
+                }
+            } catch (Throwable ignored) {
+                // 다음 주기에 다시 시도
+            }
+            postDelayed(this, 250);
+        }
+    };
+
     /** 다른 상태표시줄 아이콘과 같은 규칙(DarkIconDispatcher.getTint)으로 이 뷰의 색을 정한다. */
     private int tint() {
+        int c = clockColor();
+        if (c != 0) {
+            return c;
+        }
         if (sHaveTint && sGetTint != null) {
             try {
                 return (Integer) sGetTint.invoke(null, sAreas, this, sRawTint);
@@ -140,6 +182,8 @@ final class LegacyBatteryView extends LinearLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        removeCallbacks(poll);
+        postDelayed(poll, 250);
         try {
             Intent sticky = getContext().registerReceiver(receiver,
                     new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
@@ -157,6 +201,7 @@ final class LegacyBatteryView extends LinearLayout {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        removeCallbacks(poll);
         try {
             getContext().unregisterReceiver(receiver);
         } catch (Throwable ignored) {
@@ -190,7 +235,8 @@ final class LegacyBatteryView extends LinearLayout {
     }
 
     private void refresh() {
-        percent.setTextColor(tint());
+        lastTint = tint();
+        percent.setTextColor(lastTint);
         boolean show = showPercent() && level >= 0;
         percent.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {

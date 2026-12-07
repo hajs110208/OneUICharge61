@@ -102,6 +102,16 @@ final class ComposeBatteryHook {
             });
             try {
                 Class<?> clock = cl.loadClass("com.android.systemui.statusbar.policy.Clock");
+                XposedBridge.hookAllConstructors(clock, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            LegacyBatteryView.registerClock((android.widget.TextView) param.thisObject);
+                        } catch (Throwable ignored) {
+                            // 시계를 못 찾으면 DarkIconDispatcher 값 사용
+                        }
+                    }
+                });
                 XposedBridge.hookAllMethods(clock, "onDarkChanged", new XC_MethodHook() {
                     @Override
                     protected void afterHookedMethod(MethodHookParam param) {
