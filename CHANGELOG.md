@@ -1,3 +1,10 @@
+## [1.1.2](https://github.com/hajs110208/OneUICharge61/compare/v1.1.1...v1.1.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* follow the status bar clock tint so the battery adapts to the background ([73213e9](https://github.com/hajs110208/OneUICharge61/commit/73213e9e605caa16cd24c9d7ce3475a479287d33))
+
 ## [1.1.1](https://github.com/hajs110208/OneUICharge61/compare/v1.1.0...v1.1.1) (2026-12-07)
 
 
