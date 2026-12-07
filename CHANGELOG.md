@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/hajs110208/OneUICharge61/compare/v1.0.1...v1.1.0) (2026-12-07)
+
+
+### Features
+
+* replace the Compose status bar battery with a One UI 6.1 style view ([69619e0](https://github.com/hajs110208/OneUICharge61/commit/69619e03cc19a665f9638647673d92fd2113f54e))
+
 ## [1.0.1](https://github.com/hajs110208/OneUICharge61/compare/v1.0.0...v1.0.1) (2026-12-07)
 
 
