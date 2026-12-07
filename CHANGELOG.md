@@ -1,3 +1,10 @@
+## [1.1.8](https://github.com/hajs110208/OneUICharge61/compare/v1.1.7...v1.1.8) (2026-12-07)
+
+
+### Bug Fixes
+
+* prefer live clock color for battery rendering ([c6b611d](https://github.com/hajs110208/OneUICharge61/commit/c6b611d2c32f1c5ce6eb2844fa40c29c3c298f10))
+
 ## [1.1.7](https://github.com/hajs110208/OneUICharge61/compare/v1.1.6...v1.1.7) (2026-12-07)
 
 
