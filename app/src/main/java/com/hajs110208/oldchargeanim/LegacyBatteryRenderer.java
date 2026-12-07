@@ -238,7 +238,12 @@ final class LegacyBatteryRenderer {
 
             Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
             bg.setColor((Integer) EVAL.evaluate(dark, BG_LIGHT, BG_DARK));
+            // 프레임(반투명)과 겹치는 1px 에서 알파가 두 번 합성되어 검은 줄이 생기므로, 프레임 영역은 제외하고 그린다
+            canvas.save();
+            canvas.clipOutPath(top);
+            canvas.clipOutPath(bottom);
             canvas.drawRect(bodyLeft, bodyTop, bodyRight, fillTop, bg);
+            canvas.restore();
 
             Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
             fill.setColor(colorForLevel(level, plugged, charging, levelColor, errorColor));
