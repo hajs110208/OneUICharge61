@@ -82,8 +82,8 @@ final class ComposeBatteryHook {
                             public Object invoke(Object arg) {
                                 try {
                                     if (arg instanceof LegacyBatteryView) {
-                                        // BatteryTheme.Light = 밝은(흰색) 아이콘 으로 가정
-                                        ((LegacyBatteryView) arg).setLightIcons(!"Dark".equals(theme));
+                                        // BatteryTheme.Dark = 어두운 배경 -> 흰색 아이콘, Light = 밝은 배경 -> 어두운 아이콘
+                                        ((LegacyBatteryView) arg).setLightIcons("Dark".equals(theme));
                                     }
                                 } catch (Throwable t) {
                                     FAILURES.incrementAndGet();
