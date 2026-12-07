@@ -28,6 +28,28 @@ final class LegacyBatteryView extends LinearLayout {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int DARK = 0xFF141414;
 
+    /** 상태표시줄 시계의 현재 틴트 (DarkIconDispatcher 결과). 0 이면 아직 모름. */
+    private static int sTint;
+    private static final java.util.Set<LegacyBatteryView> VIEWS =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<LegacyBatteryView, Boolean>());
+
+    /** 시계 색이 바뀔 때 호출: 모든 배터리 뷰를 같은 색으로 갱신. */
+    static void onTint(int tint) {
+        sTint = tint;
+        for (LegacyBatteryView v : new java.util.ArrayList<>(VIEWS)) {
+            v.refresh();
+        }
+    }
+
+    private int tint() {
+        return sTint != 0 ? sTint : (lightIcons ? WHITE : DARK);
+    }
+
+    private static boolean isDarkColor(int c) {
+        double l = (0.299 * ((c >> 16) & 0xFF) + 0.587 * ((c >> 8) & 0xFF) + 0.114 * (c & 0xFF)) / 255.0;
+        return l < 0.5;
+    }
+
     private final TextView percent;
     private final IconView icon;
     private final float density;
@@ -83,6 +105,7 @@ final class LegacyBatteryView extends LinearLayout {
         ilp.gravity = Gravity.CENTER_VERTICAL;
         addView(icon, ilp);
 
+        VIEWS.add(this);
         refresh();
     }
 
@@ -146,7 +169,7 @@ final class LegacyBatteryView extends LinearLayout {
     }
 
     private void refresh() {
-        percent.setTextColor(lightIcons ? WHITE : DARK);
+        percent.setTextColor(tint());
         boolean show = showPercent() && level >= 0;
         percent.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {
@@ -165,9 +188,9 @@ final class LegacyBatteryView extends LinearLayout {
             try {
                 int w = getWidth();
                 int h = getHeight();
-                int tint = lightIcons ? WHITE : DARK;
+                int tint = tint();
                 LegacyBatteryRenderer.drawState(canvas, w, h, level, plugged, charging, status,
-                        1, false, lightIcons ? 0f : 1f, tint, tint,
+                        1, false, isDarkColor(tint) ? 1f : 0f, tint, tint,
                         0xFFE53935, getContext());
             } catch (Throwable ignored) {
                 // 그리기 실패 시 아무것도 그리지 않음

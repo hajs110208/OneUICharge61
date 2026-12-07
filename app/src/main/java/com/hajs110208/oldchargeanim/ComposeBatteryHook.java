@@ -100,6 +100,22 @@ final class ComposeBatteryHook {
                     }
                 }
             });
+            try {
+                Class<?> clock = cl.loadClass("com.android.systemui.statusbar.policy.Clock");
+                XposedBridge.hookAllMethods(clock, "onDarkChanged", new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            LegacyBatteryView.onTint(
+                                    ((android.widget.TextView) param.thisObject).getCurrentTextColor());
+                        } catch (Throwable ignored) {
+                            // 틴트 동기화 실패 시 기본 색 사용
+                        }
+                    }
+                });
+            } catch (Throwable t) {
+                XposedBridge.log(TAG + "clock tint hook failed: " + t);
+            }
             XposedBridge.log(TAG + "compose battery hooked (6.1 style view)");
         } catch (Throwable t) {
             XposedBridge.log(TAG + "compose battery hook failed: " + t);
