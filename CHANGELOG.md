@@ -1,3 +1,10 @@
+## [1.1.13](https://github.com/hajs110208/OneUICharge61/compare/v1.1.12...v1.1.13) (2026-12-07)
+
+
+### Bug Fixes
+
+* remove the dark line where the translucent frame overlapped the battery body ([8a43306](https://github.com/hajs110208/OneUICharge61/commit/8a43306a8064ad16e65ed325bac5732c6bdba6c3))
+
 ## [1.1.12](https://github.com/hajs110208/OneUICharge61/compare/v1.1.11...v1.1.12) (2026-12-07)
 
 
