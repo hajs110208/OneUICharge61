@@ -1,3 +1,10 @@
+## [1.1.3](https://github.com/hajs110208/OneUICharge61/compare/v1.1.2...v1.1.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* tint the battery with DarkIconDispatcher.getTint like the other status bar icons ([93fbf48](https://github.com/hajs110208/OneUICharge61/commit/93fbf48ff97c6fbd6220a77892134c7366990e8b))
+
 ## [1.1.2](https://github.com/hajs110208/OneUICharge61/compare/v1.1.1...v1.1.2) (2026-12-07)
 
 
