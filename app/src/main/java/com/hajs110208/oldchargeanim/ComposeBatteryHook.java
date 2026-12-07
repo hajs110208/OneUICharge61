@@ -1,0 +1,131 @@
+package com.hajs110208.oldchargeanim;
+
+import android.content.Context;
+import android.view.View;
+
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import de.robv.android.xposed.XC_MethodHook;
+import de.robv.android.xposed.XposedBridge;
+
+/**
+ * 8.5 의 상태바/키가드/QS 배터리는 Compose 의 SamsungBatteryKt.SamsungBattery 로 그려진다.
+ * 이 컴포저블을 건너뛰고, 같은 자리에 AndroidView 로 6.1 스타일 뷰(LegacyBatteryView)를 넣는다.
+ *
+ *   SamsungBattery(vm, Function0, Modifier, BatteryTheme, HomeStatusBarViewModel, Composer, int, int)
+ *   AndroidView(Function1 factory, Modifier, Function1 update, Composer, int, int)
+ *
+ * 실패하면 원래 컴포저블이 그대로 실행되며, 오류가 반복되면 후킹을 스스로 끈다.
+ */
+final class ComposeBatteryHook {
+
+    private static final String TAG = "[OldChargeAnim] ";
+    private static final int MAX_FAILURES = 3;
+
+    private static final AtomicInteger FAILURES = new AtomicInteger();
+
+    private ComposeBatteryHook() {}
+
+    static void install(final ClassLoader cl) {
+        try {
+            Class<?> kt = cl.loadClass("com.android.systemui.battery.SamsungBatteryKt");
+            Class<?> av = cl.loadClass("androidx.compose.ui.viewinterop.AndroidView_androidKt");
+            final Class<?> fn1 = cl.loadClass("kotlin.jvm.functions.Function1");
+            final Object unit = cl.loadClass("kotlin.Unit").getField("INSTANCE").get(null);
+
+            Method target = null;
+            for (Method m : av.getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getName().equals("AndroidView") && p.length == 6 && p[0] == fn1
+                        && p[2] == fn1 && p[4] == int.class && p[5] == int.class) {
+                    target = m;
+                }
+            }
+            if (target == null) {
+                XposedBridge.log(TAG + "AndroidView(6 args) not found; compose battery not replaced");
+                return;
+            }
+            final Method androidView = target;
+
+            XposedBridge.hookAllMethods(kt, "SamsungBattery", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (FAILURES.get() >= MAX_FAILURES) {
+                        return; // 원래 컴포저블 사용
+                    }
+                    try {
+                        Object[] a = param.args;
+                        if (a == null || a.length != 8) {
+                            return;
+                        }
+                        final Object modifier = a[2];
+                        final String theme = String.valueOf(a[3]);
+                        Object composer = a[5];
+
+                        Object factory = fn(fn1, new Fn() {
+                            @Override
+                            public Object invoke(Object arg) {
+                                try {
+                                    return new LegacyBatteryView((Context) arg);
+                                } catch (Throwable t) {
+                                    FAILURES.incrementAndGet();
+                                    XposedBridge.log(TAG + "battery view create failed: " + t);
+                                    return new View((Context) arg);
+                                }
+                            }
+                        });
+                        Object update = fn(fn1, new Fn() {
+                            @Override
+                            public Object invoke(Object arg) {
+                                try {
+                                    if (arg instanceof LegacyBatteryView) {
+                                        // BatteryTheme.Light = 밝은(흰색) 아이콘 으로 가정
+                                        ((LegacyBatteryView) arg).setLightIcons(!"Dark".equals(theme));
+                                    }
+                                } catch (Throwable t) {
+                                    FAILURES.incrementAndGet();
+                                }
+                                return unit;
+                            }
+                        });
+
+                        androidView.invoke(null, factory, modifier, update, composer, 0, 0);
+                        param.setResult(null); // 원래 SamsungBattery 생략
+                    } catch (Throwable t) {
+                        FAILURES.incrementAndGet();
+                        XposedBridge.log(TAG + "compose battery replace failed: " + t);
+                    }
+                }
+            });
+            XposedBridge.log(TAG + "compose battery hooked (6.1 style view)");
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "compose battery hook failed: " + t);
+        }
+    }
+
+    private interface Fn {
+        Object invoke(Object arg);
+    }
+
+    private static Object fn(Class<?> fn1, final Fn impl) {
+        return Proxy.newProxyInstance(fn1.getClassLoader(), new Class<?>[]{fn1},
+                new InvocationHandler() {
+                    @Override
+                    public Object invoke(Object proxy, Method m, Object[] args) {
+                        switch (m.getName()) {
+                            case "invoke":
+                                return impl.invoke(args[0]);
+                            case "equals":
+                                return proxy == args[0];
+                            case "hashCode":
+                                return System.identityHashCode(proxy);
+                            default:
+                                return "OldChargeAnimFn";
+                        }
+                    }
+                });
+    }
+}

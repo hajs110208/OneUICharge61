@@ -64,6 +64,7 @@ public class MainHook implements IXposedHookLoadPackage {
 
         // 상태표시줄 배터리 아이콘 (One UI 6.1 스타일) - 위 기능과 독립적으로 동작
         BatteryIconHook.install(lpparam.classLoader);
+        ComposeBatteryHook.install(lpparam.classLoader);
     }
 
     /**

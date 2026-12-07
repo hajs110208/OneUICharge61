@@ -45,3 +45,12 @@ SystemUI(`com.android.systemui`)에 아래 두 가지를 적용합니다. 두 �
 시크릿이 없으면 매 빌드가 서로 다른 디버그 키로 서명되어, 이전 버전 위에 덮어쓰기 설치가 안 될 수 있습니다.
 고정 키를 쓰려면 저장소 Settings → Secrets and variables → Actions 에 아래를 등록하세요.
 `KEYSTORE_BASE64`(키스토어 파일을 base64로 인코딩), `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`
+
+## 상태표시줄 배터리 (6.1 스타일)
+
+8.5 의 상태표시줄 배터리는 Compose(`SamsungBatteryKt.SamsungBattery`)로 그려지므로, 이 컴포저블을
+건너뛰고 같은 자리에 `AndroidView` 로 6.1 스타일 뷰(왼쪽 퍼센트 + 세로형 아이콘)를 넣습니다.
+
+- 퍼센트 표시는 `status_bar_show_battery_percent` 설정을 따릅니다 (설정값이 없으면 표시).
+- 후킹이 3회 이상 실패하면 스스로 꺼져 원래 배터리가 표시됩니다.
+- SystemUI 가 반복 종료되면 LSPosed 에서 모듈을 끄고 재부팅하세요.

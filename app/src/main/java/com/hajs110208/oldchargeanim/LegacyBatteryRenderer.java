@@ -176,8 +176,23 @@ final class LegacyBatteryRenderer {
             float dark = clamp01(fDark.getFloat(drawableObj));
             int frameColor = fTint.getInt(drawableObj);
             int levelColor = fLevelColor.getInt(drawableObj);
-            int errorColor = errorColor(ctx);
+            drawState(canvas, w, h, level, plugged, charging, status, online, direct, dark,
+                    frameColor, levelColor, errorColor(ctx), ctx);
+            return true;
+        } catch (Throwable t) {
+            // 문제가 생기면 원래 draw 로 폴백
+            return false;
+        }
+    }
 
+    /** 상태값만으로 6.1 아이콘을 그린다. (level == -1 이면 아무것도 그리지 않음) */
+    static void drawState(Canvas canvas, int w, int h, int level, boolean plugged,
+                          boolean charging, int status, int online, boolean direct, float dark,
+                          int frameColor, int levelColor, int errorColor, Context ctx) {
+        if (level == -1) {
+            return;
+        }
+        {
             float sx = w / VIEWPORT_W;
             float sy = h / VIEWPORT_H;
             Matrix m = new Matrix();
@@ -248,10 +263,6 @@ final class LegacyBatteryRenderer {
                 float textH = -tp.getFontMetrics().ascent;
                 canvas.drawText(warningSymbol(ctx), w * 0.5f, (h + textH) * 0.43f, tp);
             }
-            return true;
-        } catch (Throwable t) {
-            // 문제가 생기면 원래 draw 로 폴백
-            return false;
         }
     }
 
