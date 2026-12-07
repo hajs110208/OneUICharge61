@@ -2,6 +2,7 @@ package com.hajs110208.oldchargeanim;
 
 import android.content.res.Resources;
 import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -240,8 +241,12 @@ final class BatteryIconHook {
     }
 
     private static int clockColor(Object batteryView) {
-        if (!(batteryView instanceof View)) return 0;
-        View root = ((View) batteryView).getRootView();
+        Object target = batteryView;
+        if (target instanceof Drawable) {
+            target = ((Drawable) target).getCallback();
+        }
+        if (!(target instanceof View)) return 0;
+        View root = ((View) target).getRootView();
         TextView best = null;
         for (TextView clock : new java.util.ArrayList<>(CLOCKS)) {
             if (clock.isAttachedToWindow() && clock.getVisibility() == View.VISIBLE
