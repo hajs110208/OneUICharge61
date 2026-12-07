@@ -1,3 +1,10 @@
+## [1.1.6](https://github.com/hajs110208/OneUICharge61/compare/v1.1.5...v1.1.6) (2026-12-07)
+
+
+### Bug Fixes
+
+* synchronize battery elements with live clock tint ([ffdf816](https://github.com/hajs110208/OneUICharge61/commit/ffdf816cd441fccaff58e69032536c7c73d63b29))
+
 ## [1.1.5](https://github.com/hajs110208/OneUICharge61/compare/v1.1.4...v1.1.5) (2026-12-07)
 
 
