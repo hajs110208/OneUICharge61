@@ -236,12 +236,24 @@ final class BatteryIconHook {
                     }
                 }
             });
+            XposedBridge.hookAllMethods(clock, "onDarkChanged", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (param.thisObject instanceof TextView) {
+                        int color = ((TextView) param.thisObject).getCurrentTextColor();
+                        LegacyBatteryView.setClockTextColor(color);
+                        applyClockColor(color);
+                    }
+                }
+            });
         } catch (Throwable t) {
             XposedBridge.log(TAG + "clock lookup failed: " + t);
         }
     }
 
     private static int clockColor(Object batteryView) {
+        int sharedColor = LegacyBatteryView.getClockTextColor();
+        if (sharedColor != 0) return sharedColor;
         Object target = batteryView;
         if (target instanceof Drawable) {
             target = ((Drawable) target).getCallback();
@@ -258,6 +270,27 @@ final class BatteryIconHook {
         }
         return best == null ? 0 : best.getCurrentTextColor();
     }
+
+    private static void applyClockColor(int color) {
+        synchronized (PERCENT_VIEWS) {
+            for (Map.Entry<Object, TextView> entry : PERCENT_VIEWS.entrySet()) {
+                Object owner = entry.getKey();
+                TextView percent = entry.getValue();
+                if (percent == null) continue;
+                percent.setTextColor(color);
+                try {
+                    ImageView icon = (ImageView) getField(owner, "mBatteryIconView");
+                    if (icon != null) {
+                        Drawable drawable = icon.getDrawable();
+                        if (drawable != null) drawable.invalidateSelf();
+                        icon.invalidate();
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private interface Action {
