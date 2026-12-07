@@ -69,21 +69,43 @@ final class LegacyBatteryView extends LinearLayout {
         CLOCKS.add(clock);
     }
 
-    /** 같은 창에 있는 보이는 상태표시줄 시계의 현재 글자색 (다른 아이콘과 항상 같은 상태). 없으면 0. */
+    /**
+     * 상태표시줄 시계의 "지금" 글자색을 매번 직접 읽는다 (캐시된 값 사용 안 함).
+     * 같은 창 > 화면에 보임 > 속성상 보임 순으로 가장 알맞은 시계를 고른다. 없으면 0.
+     */
     private int clockColor() {
-        if (sClockTextColor != 0) return sClockTextColor;
         View root = getRootView();
         TextView best = null;
+        int bestScore = -1;
         for (TextView c : new java.util.ArrayList<>(CLOCKS)) {
-            if (c.isAttachedToWindow() && c.getVisibility() == View.VISIBLE
-                    && c.getRootView() == root) {
-                if (best == null || c.isShown() && !best.isShown()) {
-                    best = c;
-                }
+            if (!c.isAttachedToWindow()) {
+                continue;
+            }
+            int score = (c.getRootView() == root ? 4 : 0) + (c.isShown() ? 2 : 0)
+                    + (c.getVisibility() == View.VISIBLE ? 1 : 0);
+            if (score > bestScore) {
+                best = c;
+                bestScore = score;
             }
         }
         return best == null ? 0 : best.getCurrentTextColor();
     }
+
+    /** 매 프레임 그리기 직전에 시계 색이 바뀌었는지 확인해서 즉시 반영 (실시간 동기화). */
+    private final android.view.ViewTreeObserver.OnPreDrawListener preDraw =
+            new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override
+                public boolean onPreDraw() {
+                    try {
+                        if (tint() != lastTint) {
+                            refresh();
+                        }
+                    } catch (Throwable ignored) {
+                        // 다음 프레임에 다시 시도
+                    }
+                    return true;
+                }
+            };
 
     private int lastTint;
 
@@ -106,6 +128,9 @@ final class LegacyBatteryView extends LinearLayout {
         int c = clockColor();
         if (c != 0) {
             return c;
+        }
+        if (sClockTextColor != 0) {
+            return sClockTextColor;
         }
         if (sHaveTint && sGetTint != null) {
             try {
@@ -194,6 +219,11 @@ final class LegacyBatteryView extends LinearLayout {
         removeCallbacks(poll);
         postDelayed(poll, 250);
         try {
+            getViewTreeObserver().addOnPreDrawListener(preDraw);
+        } catch (Throwable ignored) {
+            // 폴링으로 대체
+        }
+        try {
             Intent sticky = getContext().registerReceiver(receiver,
                     new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (sticky != null) {
@@ -211,6 +241,11 @@ final class LegacyBatteryView extends LinearLayout {
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         removeCallbacks(poll);
+        try {
+            getViewTreeObserver().removeOnPreDrawListener(preDraw);
+        } catch (Throwable ignored) {
+            // 이미 해제됨
+        }
         try {
             getContext().unregisterReceiver(receiver);
         } catch (Throwable ignored) {
@@ -257,7 +292,7 @@ final class LegacyBatteryView extends LinearLayout {
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
-        if (changed && sHaveTint) {
+        if (changed) {
             // 위치가 정해지면 영역(areas) 판정이 달라질 수 있음
             percent.setTextColor(tint());
             icon.invalidate();
