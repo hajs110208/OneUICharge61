@@ -101,6 +101,17 @@ final class ComposeBatteryHook {
                 }
             });
             try {
+                Class<?> ext = cl.loadClass("com.android.systemui.shade.SamsungShadeHeaderControllerExt");
+                XposedBridge.hookAllConstructors(ext, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        LegacyBatteryView.registerShadeExt(param.thisObject);
+                    }
+                });
+            } catch (Throwable t) {
+                XposedBridge.log(TAG + "shade header hook failed: " + t);
+            }
+            try {
                 Class<?> dispatcher = cl.loadClass(
                         "com.android.systemui.statusbar.phone.DarkIconDispatcherImpl");
                 XposedBridge.hookAllConstructors(dispatcher, new XC_MethodHook() {

@@ -202,6 +202,43 @@ final class LegacyBatteryView extends LinearLayout {
         refresh();
     }
 
+    // ---- 퀵패널(셰이드 헤더) 처리: 헤더는 자체 색 모델(배터리 테마)을 쓰므로 그 테마를 따른다 ----
+    private static final java.util.List<java.lang.ref.WeakReference<Object>> SHADE_EXTS =
+            new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static java.lang.reflect.Field sShadeBatteryField;
+
+    static void registerShadeExt(Object ext) {
+        SHADE_EXTS.add(new java.lang.ref.WeakReference<>(ext));
+    }
+
+    private boolean inShadeHeader() {
+        try {
+            for (java.lang.ref.WeakReference<Object> r : SHADE_EXTS) {
+                Object ext = r.get();
+                if (ext == null) {
+                    continue;
+                }
+                if (sShadeBatteryField == null) {
+                    sShadeBatteryField = ext.getClass().getField("batteryComposeView");
+                }
+                Object host = sShadeBatteryField.get(ext);
+                if (host == null) {
+                    continue;
+                }
+                android.view.ViewParent p = getParent();
+                while (p != null) {
+                    if (p == host) {
+                        return true;
+                    }
+                    p = p.getParent();
+                }
+            }
+        } catch (Throwable ignored) {
+            // 상태표시줄 경로 사용
+        }
+        return false;
+    }
+
     private int lastTint;
 
     private final Runnable poll = new Runnable() {
@@ -221,6 +258,10 @@ final class LegacyBatteryView extends LinearLayout {
 
     /** 다른 상태표시줄 아이콘과 같은 규칙(DarkIconDispatcher.getTint)으로 이 뷰의 색을 정한다. */
     private int tint() {
+        if (inShadeHeader()) {
+            // BatteryTheme.Dark = 흰색 아이콘, Light = 어두운 아이콘 (헤더가 자체 계산한 값)
+            return lightIcons ? 0xEDFFFFFF : 0xB3000000;
+        }
         if (dHave && sGetTint != null) {
             try {
                 return (Integer) sGetTint.invoke(null, dAreas, this, dRaw);
