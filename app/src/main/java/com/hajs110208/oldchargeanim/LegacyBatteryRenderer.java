@@ -247,7 +247,11 @@ final class LegacyBatteryRenderer {
 
             Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
             fill.setColor(colorForLevel(level, plugged, charging, levelColor, errorColor));
+            canvas.save();
+            canvas.clipOutPath(top);
+            canvas.clipOutPath(bottom);
             canvas.drawRect(bodyLeft, fillTop, bodyRight, bodyBottom, fill);
+            canvas.restore();
 
             // 3) 번개 / 경고 / X
             if (online == 0) {
