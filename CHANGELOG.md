@@ -1,3 +1,10 @@
+## [1.1.16](https://github.com/hajs110208/OneUICharge61/compare/v1.1.15...v1.1.16) (2026-12-08)
+
+
+### Bug Fixes
+
+* split frame and body on pixel boundaries and keep the tint alpha for the opaque frame ([8e3070a](https://github.com/hajs110208/OneUICharge61/commit/8e3070ac934e8b4ed4dde5071ab605b9a9ab13c0))
+
 ## [1.1.15](https://github.com/hajs110208/OneUICharge61/compare/v1.1.14...v1.1.15) (2026-12-08)
 
 
