@@ -205,8 +205,9 @@ final class LegacyBatteryRenderer {
             // 몸통 영역 (프레임 1px 겹침)
             int bodyLeft = 0;
             int bodyRight = w;
-            int bodyTop = Math.round(BODY_TOP * sy) - 1;
-            int bodyBottom = Math.round(BODY_BOTTOM * sy) + 1;
+            // 프레임/몸통 경계를 정수 픽셀에 맞춰서(클립으로 정확히 분할) 반투명 영역이 겹치거나 틈이 생기지 않게 한다
+            int bodyTop = (int) Math.floor(BODY_TOP * sy);
+            int bodyBottom = (int) Math.ceil(BODY_BOTTOM * sy);
             int bodyH = bodyBottom - bodyTop;
 
             // 1) 프레임 (위: 캡, 아래: 바닥)
@@ -214,15 +215,25 @@ final class LegacyBatteryRenderer {
             Path top = new Path(TOP);
             top.transform(m);
             p.setColor(frameColor);
-            p.setAlpha(level < FULL_FRAME_LEVEL ? FRAME_ALPHA_DIM : 255);
+            if (level < FULL_FRAME_LEVEL) {
+                p.setAlpha(FRAME_ALPHA_DIM);
+            } // 그 외에는 색 자체의 알파를 유지 (레벨 막대와 같은 농도)
+            canvas.save();
+            canvas.clipRect(0, 0, w, bodyTop);
             canvas.drawPath(top, p);
+            canvas.restore();
 
             Path bottom = new Path(BOTTOM);
             bottom.transform(m);
             p.setColor(level > CRITICAL_LEVEL
                     ? colorForLevel(level, plugged, charging, levelColor, errorColor) : frameColor);
-            p.setAlpha(level <= CRITICAL_LEVEL ? FRAME_ALPHA_DIM : 255);
+            if (level <= CRITICAL_LEVEL) {
+                p.setAlpha(FRAME_ALPHA_DIM);
+            } // 그 외에는 색 자체의 알파를 유지 (레벨 막대와 같은 농도: 아래만 더 진해지는 문제 방지)
+            canvas.save();
+            canvas.clipRect(0, bodyBottom, w, h);
             canvas.drawPath(bottom, p);
+            canvas.restore();
 
             // 2) 레벨 막대
             float frac;
@@ -239,19 +250,11 @@ final class LegacyBatteryRenderer {
             Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
             bg.setColor((Integer) EVAL.evaluate(dark, BG_LIGHT, BG_DARK));
             // 프레임(반투명)과 겹치는 1px 에서 알파가 두 번 합성되어 검은 줄이 생기므로, 프레임 영역은 제외하고 그린다
-            canvas.save();
-            canvas.clipOutPath(top);
-            canvas.clipOutPath(bottom);
             canvas.drawRect(bodyLeft, bodyTop, bodyRight, fillTop, bg);
-            canvas.restore();
 
             Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
             fill.setColor(colorForLevel(level, plugged, charging, levelColor, errorColor));
-            canvas.save();
-            canvas.clipOutPath(top);
-            canvas.clipOutPath(bottom);
             canvas.drawRect(bodyLeft, fillTop, bodyRight, bodyBottom, fill);
-            canvas.restore();
 
             // 3) 번개 / 경고 / X
             if (online == 0) {
