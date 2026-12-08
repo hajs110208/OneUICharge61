@@ -1,3 +1,10 @@
+## [1.1.15](https://github.com/hajs110208/OneUICharge61/compare/v1.1.14...v1.1.15) (2026-12-08)
+
+
+### Bug Fixes
+
+* prevent battery fill from overlapping frame edges ([6796fca](https://github.com/hajs110208/OneUICharge61/commit/6796fca67eb472d07c11a13c3f1685b3e738bbd7))
+
 ## [1.1.14](https://github.com/hajs110208/OneUICharge61/compare/v1.1.13...v1.1.14) (2026-12-07)
 
 
