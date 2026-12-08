@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/hajs110208/OneUICharge61/compare/v1.1.16...v1.2.0) (2026-12-08)
+
+
+### Features
+
+* keep the status bar visible while charging and forward battery area touches to the status bar ([dc11873](https://github.com/hajs110208/OneUICharge61/commit/dc11873e2659281ceec2797790cc26465aff8ad5))
+
 ## [1.1.16](https://github.com/hajs110208/OneUICharge61/compare/v1.1.15...v1.1.16) (2026-12-08)
 
 
