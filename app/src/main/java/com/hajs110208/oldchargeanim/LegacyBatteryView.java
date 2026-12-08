@@ -239,6 +239,50 @@ final class LegacyBatteryView extends LinearLayout {
         return false;
     }
 
+    // ---- 터치: Compose AndroidView 가 터치를 삼키므로 상태표시줄(PhoneStatusBarView)로 직접 전달한다 ----
+    private View statusBarView;
+
+    private View findStatusBarView() {
+        if (statusBarView != null && statusBarView.isAttachedToWindow()) {
+            return statusBarView;
+        }
+        android.view.ViewParent p = getParent();
+        while (p != null) {
+            if (p instanceof View && p.getClass().getName().endsWith(".PhoneStatusBarView")) {
+                statusBarView = (View) p;
+                return statusBarView;
+            }
+            p = p.getParent();
+        }
+        return null;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        View bar = findStatusBarView();
+        if (bar == null) {
+            return false; // 상태표시줄이 아니면(퀵패널 등) 기존 동작
+        }
+        int action = ev.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN
+                || action == android.view.MotionEvent.ACTION_UP
+                || action == android.view.MotionEvent.ACTION_CANCEL) {
+            try {
+                int[] a = new int[2];
+                int[] b = new int[2];
+                getLocationInWindow(a);
+                bar.getLocationInWindow(b);
+                android.view.MotionEvent copy = android.view.MotionEvent.obtain(ev);
+                copy.offsetLocation(a[0] - b[0], a[1] - b[1]);
+                bar.onTouchEvent(copy);
+                copy.recycle();
+            } catch (Throwable ignored) {
+                // 전달 실패 시 무시
+            }
+        }
+        return true;
+    }
+
     private int lastTint;
 
     private final Runnable poll = new Runnable() {

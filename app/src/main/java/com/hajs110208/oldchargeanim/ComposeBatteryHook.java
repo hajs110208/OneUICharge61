@@ -101,6 +101,33 @@ final class ComposeBatteryHook {
                 }
             });
             try {
+                // 충전기를 꽂았을 때 상태표시줄을 일시적으로 숨기는 흐름을 항상 false 로 대체
+                Class<?> inter = cl.loadClass(
+                        "com.android.systemui.statusbar.pipeline.shared.domain.interactor.SamsungHomeStatusBarInteractor");
+                XposedBridge.hookAllConstructors(inter, new XC_MethodHook() {
+                    @Override
+                    protected void afterHookedMethod(MethodHookParam param) {
+                        try {
+                            Class<?> sfk = cl.loadClass("kotlinx.coroutines.flow.StateFlowKt");
+                            Class<?> fk = cl.loadClass("kotlinx.coroutines.flow.FlowKt");
+                            Object mutable = sfk.getMethod("MutableStateFlow", Object.class)
+                                    .invoke(null, Boolean.FALSE);
+                            Object readonly = fk.getMethod("asStateFlow",
+                                    cl.loadClass("kotlinx.coroutines.flow.MutableStateFlow"))
+                                    .invoke(null, mutable);
+                            java.lang.reflect.Field f = param.thisObject.getClass()
+                                    .getField("shouldHideStatusBarForChargingVI");
+                            f.setAccessible(true);
+                            f.set(param.thisObject, readonly);
+                        } catch (Throwable t) {
+                            XposedBridge.log(TAG + "keep status bar on charge failed: " + t);
+                        }
+                    }
+                });
+            } catch (Throwable t) {
+                XposedBridge.log(TAG + "charging status bar hook failed: " + t);
+            }
+            try {
                 Class<?> ext = cl.loadClass("com.android.systemui.shade.SamsungShadeHeaderControllerExt");
                 XposedBridge.hookAllConstructors(ext, new XC_MethodHook() {
                     @Override
