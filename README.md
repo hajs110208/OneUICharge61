@@ -1,5 +1,9 @@
 # OneUICharge61 (LSPosed 모듈)
 
+
+# !!! One UI 9 ONLY !!!
+## Other versions are untested. Battery icon breaks in One UI 8.5 (according to user's report)
+
 SystemUI(`com.android.systemui`)에 아래 두 가지를 적용합니다. 두 기능은 서로 독립적으로 동작합니다.
 
 ## 1. 이전 충전 애니메이션
