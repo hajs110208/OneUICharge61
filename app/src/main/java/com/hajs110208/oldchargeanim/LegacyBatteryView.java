@@ -263,22 +263,18 @@ final class LegacyBatteryView extends LinearLayout {
         if (bar == null) {
             return false; // 상태표시줄이 아니면(퀵패널 등) 기존 동작
         }
-        int action = ev.getActionMasked();
-        if (action == android.view.MotionEvent.ACTION_DOWN
-                || action == android.view.MotionEvent.ACTION_UP
-                || action == android.view.MotionEvent.ACTION_CANCEL) {
-            try {
-                int[] a = new int[2];
-                int[] b = new int[2];
-                getLocationInWindow(a);
-                bar.getLocationInWindow(b);
-                android.view.MotionEvent copy = android.view.MotionEvent.obtain(ev);
-                copy.offsetLocation(a[0] - b[0], a[1] - b[1]);
-                bar.onTouchEvent(copy);
-                copy.recycle();
-            } catch (Throwable ignored) {
-                // 전달 실패 시 무시
-            }
+        // 퀵패널을 끌어내리려면 MOVE 까지 모두 필요하므로 모든 이벤트를 전달한다
+        try {
+            int[] a = new int[2];
+            int[] b = new int[2];
+            getLocationInWindow(a);
+            bar.getLocationInWindow(b);
+            android.view.MotionEvent copy = android.view.MotionEvent.obtain(ev);
+            copy.offsetLocation(a[0] - b[0], a[1] - b[1]);
+            bar.onTouchEvent(copy);
+            copy.recycle();
+        } catch (Throwable ignored) {
+            // 전달 실패 시 무시
         }
         return true;
     }
