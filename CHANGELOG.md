@@ -1,3 +1,10 @@
+## [1.2.1](https://github.com/hajs110208/OneUICharge61/compare/v1.2.0...v1.2.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* forward every touch event (including MOVE) from the battery area to the status bar so the shade can be pulled down ([ad1a916](https://github.com/hajs110208/OneUICharge61/commit/ad1a916f7de3c5648a28fc2de5320698e9fbe698))
+
 # [1.2.0](https://github.com/hajs110208/OneUICharge61/compare/v1.1.16...v1.2.0) (2026-12-08)
 
 
