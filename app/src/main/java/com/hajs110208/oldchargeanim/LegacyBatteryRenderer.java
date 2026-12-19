@@ -277,7 +277,7 @@ final class LegacyBatteryRenderer {
             } else if (!plugged && level <= CRITICAL_LEVEL) {
                 // 경고 기호는 몸통(채움 영역) 정중앙에 실제 글자 경계 기준으로 맞춘다
                 Paint tp = textPaint(errorColor, h);
-                tp.setTextSize(0.5f * bodyH);
+                tp.setTextSize(0.95f * bodyH);
                 String sym = warningSymbol(ctx);
                 android.graphics.Rect tb = new android.graphics.Rect();
                 tp.getTextBounds(sym, 0, sym.length(), tb);
