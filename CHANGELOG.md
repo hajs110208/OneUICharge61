@@ -1,3 +1,10 @@
+## [1.2.3](https://github.com/hajs110208/OneUICharge61/compare/v1.2.2...v1.2.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* enlarge the very-low warning symbol ([4f9eb6f](https://github.com/hajs110208/OneUICharge61/commit/4f9eb6f7035cd74dd9ac082f40d407e2f7df358e))
+
 ## [1.2.2](https://github.com/hajs110208/OneUICharge61/compare/v1.2.1...v1.2.2) (2026-12-19)
 
 
