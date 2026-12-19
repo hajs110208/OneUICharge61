@@ -275,9 +275,15 @@ final class LegacyBatteryRenderer {
                 bolt.transform(m);
                 canvas.drawPath(bolt, bp);
             } else if (!plugged && level <= CRITICAL_LEVEL) {
+                // 경고 기호는 몸통(채움 영역) 정중앙에 실제 글자 경계 기준으로 맞춘다
                 Paint tp = textPaint(errorColor, h);
-                float textH = -tp.getFontMetrics().ascent;
-                canvas.drawText(warningSymbol(ctx), w * 0.5f, (h + textH) * 0.43f, tp);
+                tp.setTextSize(0.5f * bodyH);
+                String sym = warningSymbol(ctx);
+                android.graphics.Rect tb = new android.graphics.Rect();
+                tp.getTextBounds(sym, 0, sym.length(), tb);
+                float cx = w * 0.5f - tb.exactCenterX();
+                float cy = (bodyTop + bodyBottom) * 0.5f - tb.exactCenterY();
+                canvas.drawText(sym, cx, cy, tp);
             }
         }
     }
