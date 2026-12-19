@@ -1,3 +1,10 @@
+## [1.2.4](https://github.com/hajs110208/OneUICharge61/compare/v1.2.3...v1.2.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* restore warning symbol size and horizontal centering ([f34080f](https://github.com/hajs110208/OneUICharge61/commit/f34080fe26e12b85440fb4bb7a5ae602074702f8))
+
 ## [1.2.3](https://github.com/hajs110208/OneUICharge61/compare/v1.2.2...v1.2.3) (2026-12-19)
 
 
