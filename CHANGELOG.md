@@ -1,3 +1,10 @@
+## [1.2.2](https://github.com/hajs110208/OneUICharge61/compare/v1.2.1...v1.2.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* center the very-low warning symbol inside the battery body ([6bce2c3](https://github.com/hajs110208/OneUICharge61/commit/6bce2c3f4affbafb238ad365257a93d23386e7c1))
+
 ## [1.2.1](https://github.com/hajs110208/OneUICharge61/compare/v1.2.0...v1.2.1) (2026-12-13)
 
 
