@@ -1,3 +1,15 @@
+# [1.3.0](https://github.com/hajs110208/OneUICharge61/compare/v1.2.4...v1.3.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* keep the battery percentage font when the shade is pulled down ([38f95c7](https://github.com/hajs110208/OneUICharge61/commit/38f95c73689104b4208ccdc4b5a63c3c96c5b737))
+
+
+### Features
+
+* restore the power saving icon and always show the VoLTE icon ([36bba53](https://github.com/hajs110208/OneUICharge61/commit/36bba535656e8df8f02d68b6395ab45a50a41cb9))
+
 ## [1.2.4](https://github.com/hajs110208/OneUICharge61/compare/v1.2.3...v1.2.4) (2026-12-19)
 
 
