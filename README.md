@@ -4,7 +4,7 @@
 # !!! One UI 9 ONLY !!!
 ## Other versions are untested. Battery icon breaks in One UI 8.5 (according to user's report)
 
-SystemUI(`com.android.systemui`)에 아래 두 가지를 적용합니다. 두 기능은 서로 독립적으로 동작합니다.
+SystemUI(`com.android.systemui`)에 아래 세 가지를 적용합니다. 각 기능은 서로 독립적으로 동작합니다.
 
 ## 1. 이전 충전 애니메이션
 새 방식(NowBar/Indicator) 대신 `ChargingViStyle.Old` → `ChargerAnimationView`(Lottie `charging_l*.json`)을 표시합니다.
@@ -21,6 +21,12 @@ SystemUI(`com.android.systemui`)에 아래 두 가지를 적용합니다. 두 �
 적용 범위: **상단 상태표시줄**(`system_icons.xml`의 `BatteryMeterView`). 잠금화면 상태표시줄(Compose)과 AOD는 바꾸지 않습니다.
 6.1의 블링크(배터리 과열 시 깜빡임)와 Defender 방패 아이콘 변형은 구현하지 않았습니다.
 
+## 3. 상태 아이콘 (절전 모드 / VoLTE)
+- 절전 모드를 켜면 6.1처럼 별도의 절전 아이콘(`stat_sys_power_saver`)을 상태표시줄에 표시합니다.
+- 알림창을 내리지 않은 상태와 잠금화면에서도 VoLTE 아이콘(`ims_volte`, `ims_volte2`)을 표시합니다.
+  듀얼심 신호 아이콘이 하나로 합쳐진 경우에는 원래 동작대로 기본 통화 SIM의 VoLTE 아이콘만 표시됩니다.
+- 후킹: `StatusBarIconControllerImpl` 생성자, `hideBySimplification()`
+
 ## 사용
 1. [Releases](https://github.com/hajs110208/OneUICharge61/releases)에서 최신 APK 설치
 2. LSPosed → 모듈 활성화 → 범위: **시스템 UI**
@@ -30,6 +36,7 @@ SystemUI(`com.android.systemui`)에 아래 두 가지를 적용합니다. 두 �
 `logcat`에서 `[OldChargeAnim]` 검색:
 - `hooked, charging style forced to Old` — 충전 애니메이션 후킹 성공
 - `battery icon hooked (6.1 style)` — 배터리 아이콘 후킹 성공
+- `status icons hooked (power save, VoLTE)` — 상태 아이콘 후킹 성공
 - 충전기를 꽂을 때 `PowerUI.ChargingAnimationUI` 로그의 `OverlayType`이 `Old`이면 이전 애니메이션 재생
 
 ## 빌드 / 릴리스 (CI)
