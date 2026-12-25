@@ -4,8 +4,10 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
 import android.database.ContentObserver;
 import android.graphics.Canvas;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Handler;
@@ -376,6 +378,7 @@ final class LegacyBatteryView extends LinearLayout {
             // 기본값 사용
         }
         percent.setTextSize(TypedValue.COMPLEX_UNIT_PX, sizePx);
+        applyPercentTypeface(percent);
         LayoutParams tlp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.setMarginEnd(Math.round(2f * density)); // battery_level_margin_end (6.1)
@@ -388,6 +391,21 @@ final class LegacyBatteryView extends LinearLayout {
 
         VIEWS.add(this);
         refresh();
+    }
+
+    /**
+     * 6.1 의 TextAppearance.StatusBar.Clock 과 같은 글꼴(sec, 400)을 직접 지정한다.
+     * 지정하지 않으면 테마 글꼴을 따르는데, 알림창 헤더 테마(Theme.SystemUI.QuickSettings.Header)의
+     * fontFamily 가 Roboto 계열이라 알림창을 내렸을 때만 글꼴이 달라진다.
+     */
+    static void applyPercentTypeface(TextView tv) {
+        tv.setTypeface(Typeface.create(Typeface.create("sec", Typeface.NORMAL), 400, false));
+    }
+
+    @Override
+    protected void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyPercentTypeface(percent); // 시스템 글꼴 변경 반영
     }
 
     void setLightIcons(boolean light) {

@@ -223,6 +223,7 @@ final class BatteryIconHook {
             tv = new TextView(view.getContext());
             tv.setSingleLine(true);
             tv.setIncludeFontPadding(false);
+            LegacyBatteryView.applyPercentTypeface(tv);
             tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
