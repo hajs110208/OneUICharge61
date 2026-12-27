@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/hajs110208/OneUICharge61/compare/v1.3.0...v1.4.0) (2026-12-27)
+
+
+### Features
+
+* always show the Bluetooth connected icon ([9aa6785](https://github.com/hajs110208/OneUICharge61/commit/9aa67859aee76f89303652d74439d81040bea862))
+
 # [1.3.0](https://github.com/hajs110208/OneUICharge61/compare/v1.2.4...v1.3.0) (2026-12-25)
 
 
