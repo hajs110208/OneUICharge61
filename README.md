@@ -1,4 +1,4 @@
-# OneUICharge61 (LSPosed 모듈)
+# One UI 6.1 status bar (LSPosed 모듈)
 
 
 # !!! One UI 9 ONLY !!!
@@ -40,7 +40,7 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
   카메라 앱이 네이티브 코드로 재생하는 소리는 바꿀 수 없습니다.
 
 ## 모듈 설정 화면
-앱 서랍의 모듈 앱(또는 LSPosed → 모듈 설정)에서 켜고 끌 수 있습니다. 한국어와 영어를 지원합니다.
+앱 서랍의 **One UI 6.1 status bar**(또는 LSPosed → 모듈 설정)에서 켜고 끌 수 있습니다. 한국어와 영어를 지원합니다.
 
 | 항목 | 기본값 | 적용 시점 |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Old Charging Animation</string>
+    <string name="app_name">One UI 6.1 status bar</string>
     <string name="xposed_description">Brings back the older One UI charging animation, plus One UI 6.1 style battery icon, status bar icons and system sounds.</string>
     <string name="settings_title">One UI 6.1 style</string>
     <string name="inactive_notice">The module isn’t active. Turn it on in LSPosed, add System UI to its scope, then open this app again.</string>

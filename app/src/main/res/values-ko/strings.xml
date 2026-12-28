@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">이전 충전 애니메이션</string>
+    <string name="app_name">One UI 6.1 status bar</string>
     <string name="xposed_description">이전 One UI의 충전 애니메이션과 One UI 6.1 스타일의 배터리 아이콘, 상태표시줄 아이콘, 시스템 사운드를 사용합니다.</string>
     <string name="settings_title">One UI 6.1 스타일</string>
     <string name="inactive_notice">모듈이 활성화되어 있지 않습니다. LSPosed에서 모듈을 켜고 시스템 UI를 적용 범위에 추가한 뒤 이 앱을 다시 여세요.</string>
