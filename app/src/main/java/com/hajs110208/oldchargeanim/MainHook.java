@@ -42,6 +42,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
         // 시스템 사운드 (범위에 들어 있는 모든 앱, 설정에서 켰을 때만 파일을 바꾼다)
         SoundHook.install(lpparam.packageName);
+        SoundHook.deoptimizeCallers(lpparam.packageName, lpparam.classLoader);
 
         if (SettingsHook.PKG.equals(lpparam.packageName)) {
             SettingsHook.install(lpparam.classLoader);
@@ -50,7 +51,6 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         if (!PKG.equals(lpparam.packageName)) {
             return;
         }
-        SoundHook.deoptimizeCallers(lpparam.classLoader);
         try {
             final ClassLoader cl = lpparam.classLoader;
             final Class<?> styleClass = XposedHelpers.findClass(BASE + "ChargingViStyle", cl);

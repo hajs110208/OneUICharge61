@@ -21,7 +21,7 @@
     <string name="sounds_header">Sounds</string>
     <string name="legacy_sounds">One UI 6.1 system sounds</string>
     <string name="legacy_sounds_summary">Charging, low battery, lock, volume, screenshot and more</string>
-    <string name="sounds_footer">Restart your phone to apply every sound. To change the silent mode off and camera sounds, also add System Framework and Camera to the LSPosed scope.</string>
+    <string name="sounds_footer">Changes apply right away. To change the silent mode off sound, add System Framework to the LSPosed scope. For camera sounds, add Camera. Then restart your phone.</string>
     <string name="restart_system_ui">Restart System UI</string>
     <string name="restart_message">The screen will flicker briefly while the status bar and notification panel restart.</string>
     <string name="restart_confirm">Restart</string>

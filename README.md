@@ -35,7 +35,7 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 
 ## 5. One UI 6.1 시스템 사운드 (기본 꺼짐)
 - 충전, 고속 충전, 배터리 부족, 잠금, 잠금 해제, 음량 조절, 화면 캡처, 무음 해제, 카메라 소리를 6.1 파일(`assets/sounds`)로 바꿉니다.
-- 후킹: `SoundPool.load(String, int)`, `MediaPlayer.setDataSource()` — LSPosed 범위에 있는 앱에서만 동작
+- 후킹: `SoundPool.load(String, int)`, `SoundPool.play()`, `MediaPlayer.setDataSource()` — LSPosed 범위에 있는 앱에서만 동작
 - 무음 해제와 카메라 소리는 시스템 UI가 재생하지 않으므로 범위에 **시스템 프레임워크**, **카메라**가 필요합니다.
   카메라 앱이 네이티브 코드로 재생하는 소리는 바꿀 수 없습니다.
 
@@ -46,7 +46,7 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 | --- | --- | --- |
 | One UI 6.1 배터리 아이콘 | 켜짐 | 시스템 UI 재시작 |
 | 절전 모드 / VoLTE / 블루투스 연결됨 / 알람 아이콘 | 켜짐 | 바로 |
-| One UI 6.1 시스템 사운드 | 꺼짐 | 재부팅 |
+| One UI 6.1 시스템 사운드 | 꺼짐 | 바로 |
 
 ## 사용
 1. [Releases](https://github.com/hajs110208/OneUICharge61/releases)에서 최신 APK 설치
@@ -60,7 +60,7 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 - `sounds hooked in <패키지>` — 시스템 사운드 후킹 성공
 - `options saved: ...` — 설정 화면에서 바꾼 값이 SystemUI에 저장됨
 - `legacy battery=..., legacy sounds=...` — SystemUI가 시작할 때 읽은 설정
-- `sound <경로>: replaced ...` — 6.1 소리로 교체됨 (`option is off`는 설정 꺼짐, `failed`는 오류)
+- `sound <경로>: loaded 6.1 sound` / `sound #n: played 6.1 sound` / `replaced` — 6.1 소리를 불러옴 / 재생함 (`option is off`는 설정 꺼짐, `failed`는 오류)
 - `settings hooked (battery percentage switch)` — 설정 앱 후킹 성공
 - `status icons hooked (power save, VoLTE)` — 상태 아이콘 후킹 성공
 - `bluetooth connected slot: ...` — 블루투스 연결됨 아이콘 슬롯 확인

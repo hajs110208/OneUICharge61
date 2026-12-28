@@ -8,8 +8,12 @@ import java.io.FileNotFoundException;
 import java.io.RandomAccessFile;
 import java.lang.reflect.Member;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -19,6 +23,10 @@ import de.robv.android.xposed.XposedBridge;
  *
  * 재생하는 쪽(SystemUI, 시스템 프레임워크, 카메라 등)이 모두 SoundPool.load(경로) 또는
  * MediaPlayer.setDataSource(경로/Uri) 로 파일을 열기 때문에, 이 두 곳에서 파일만 바꾼다.
+ *
+ * SystemUI 와 시스템 프레임워크는 시작할 때 SoundPool 에 소리를 미리 불러 두므로, 원래 소리와 6.1 소리를
+ * 함께 불러 두고 재생하는 순간의 설정에 따라 고른다. 그래서 설정을 바꿔도 다시 시작할 필요가 없다.
+ *
  * LSPosed 범위에 들어 있는 앱에서만 동작하며, 실패하면 원래 파일이 그대로 재생된다.
  */
 final class SoundHook {
@@ -39,6 +47,11 @@ final class SoundHook {
     /** 이미 로그를 남긴 소리. (같은 줄이 계속 쌓이지 않게 한다) */
     private static final Set<String> LOGGED = new HashSet<>();
     private static boolean sInstalled;
+    /** 소리를 미리 불러 두는 프로세스인지. (SystemUI, 시스템 프레임워크) */
+    private static boolean sPreloads;
+
+    /** SoundPool 별로 원래 소리 id -> 함께 불러 둔 6.1 소리 id. */
+    private static final Map<SoundPool, Map<Integer, Integer>> PRELOADED = new WeakHashMap<>();
 
     private SoundHook() {}
 
@@ -51,6 +64,7 @@ final class SoundHook {
             return;
         }
         sInstalled = true;
+        sPreloads = ModulePrefs.SYSTEM_UI.equals(packageName) || "android".equals(packageName);
         try {
             XposedBridge.hookAllMethods(SoundPool.class, "load", new XC_MethodHook() {
                 @Override
@@ -61,18 +75,67 @@ final class SoundHook {
                         return;
                     }
                     String path = (String) a[0];
-                    try (ApkSound sound = replacement(path)) {
-                        if (sound == null) {
-                            return;
+                    String name = match(path);
+                    if (name == null || preloads(name) || !enabled(path)) {
+                        return;
+                    }
+                    // 재생할 때마다 새로 불러오는 소리: 파일만 바꾼다
+                    int id = loadLegacy((SoundPool) param.thisObject, path, name, (Integer) a[1]);
+                    if (id != 0) {
+                        param.setResult(id);
+                    }
+                }
+
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    Object[] a = param.args;
+                    if (a == null || a.length != 2 || !(a[0] instanceof String)
+                            || !(param.getResult() instanceof Integer)
+                            || (Integer) param.getResult() == 0) {
+                        return;
+                    }
+                    String path = (String) a[0];
+                    String name = match(path);
+                    if (name == null || !preloads(name)) {
+                        return;
+                    }
+                    SoundPool pool = (SoundPool) param.thisObject;
+                    int id = loadLegacy(pool, path, name, (Integer) a[1]);
+                    if (id != 0) {
+                        synchronized (PRELOADED) {
+                            Map<Integer, Integer> ids = PRELOADED.get(pool);
+                            if (ids == null) {
+                                ids = new HashMap<>();
+                                PRELOADED.put(pool, ids);
+                            }
+                            ids.put((Integer) param.getResult(), id);
                         }
-                        int id = ((SoundPool) param.thisObject).load(sound.file.getFD(),
-                                sound.offset, sound.length, (Integer) a[1]);
-                        logOnce(path, id != 0 ? "replaced (SoundPool)" : "SoundPool refused the file");
-                        if (id != 0) {
-                            param.setResult(id);
-                        }
-                    } catch (Throwable t) {
-                        logOnce(path, "failed: " + t);
+                    }
+                }
+            });
+            XposedBridge.hookAllMethods(SoundPool.class, "play", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    // play(int soundID, float left, float right, int priority, int loop, float rate)
+                    Object[] a = param.args;
+                    if (a == null || a.length != 6 || !(a[0] instanceof Integer)) {
+                        return;
+                    }
+                    SoundPool pool = (SoundPool) param.thisObject;
+                    Integer legacy;
+                    synchronized (PRELOADED) {
+                        Map<Integer, Integer> ids = PRELOADED.get(pool);
+                        legacy = ids == null ? null : ids.get((Integer) a[0]);
+                    }
+                    if (legacy == null || !ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS)) {
+                        return;
+                    }
+                    int stream = pool.play(legacy, (Float) a[1], (Float) a[2],
+                            (Integer) a[3], (Integer) a[4], (Float) a[5]);
+                    logOnce("#" + a[0], stream != 0 ? "played 6.1 sound #" + legacy
+                            : "6.1 sound #" + legacy + " is not ready");
+                    if (stream != 0) {
+                        param.setResult(stream); // 아직 준비되지 않았으면 원래 소리를 재생
                     }
                 }
             });
@@ -87,10 +150,11 @@ final class SoundHook {
                     } else if (a != null && a.length > 1 && a[1] instanceof Uri) {
                         path = a[1].toString();
                     }
-                    try (ApkSound sound = replacement(path)) {
-                        if (sound == null) {
-                            return;
-                        }
+                    String name = match(path);
+                    if (name == null || !enabled(path)) {
+                        return;
+                    }
+                    try (ApkSound sound = legacySound(name)) {
                         ((MediaPlayer) param.thisObject).setDataSource(
                                 sound.file.getFD(), sound.offset, sound.length);
                         logOnce(path, "replaced (MediaPlayer)");
@@ -107,17 +171,29 @@ final class SoundHook {
     }
 
     /**
-     * 미리 컴파일된 SystemUI 에는 load()/setDataSource() 가 호출한 쪽에 합쳐져(인라인) 후킹을 지나치는
-     * 경우가 있을 수 있다. 소리를 여는 메서드의 최적화를 풀어 항상 후킹을 거치게 한다.
+     * 미리 컴파일된 SystemUI 에는 load()/play()/setDataSource() 가 호출한 쪽에 합쳐져(인라인) 후킹을 지나치는
+     * 경우가 있을 수 있다. 소리를 쓰는 메서드의 최적화를 풀어 항상 후킹을 거치게 한다.
      */
-    static void deoptimizeCallers(ClassLoader cl) {
-        String[][] callers = {
-                {"com.android.systemui.keyguard.KeyguardViewMediator", "setupLocked"},
-                {"com.android.systemui.keyguard.SafeUIKeyguardViewMediator", "setupLocked"},
-                {"com.android.systemui.volume.util.SoundPoolWrapper$makeSound$1", "run"},
-                {"com.android.systemui.screenshot.sep.ScreenshotCaptureSound", "play"},
-                {"com.android.systemui.media.NotificationPlayer$CreationAndCompletionThread", "run"},
-        };
+    static void deoptimizeCallers(String packageName, ClassLoader cl) {
+        String[][] callers;
+        if (ModulePrefs.SYSTEM_UI.equals(packageName)) {
+            callers = new String[][]{
+                    {"com.android.systemui.keyguard.KeyguardViewMediator", "setupLocked"},
+                    {"com.android.systemui.keyguard.KeyguardViewMediatorHelperImpl$playSound$1", "run"},
+                    {"com.android.systemui.keyguard.SafeUIKeyguardViewMediator", "setupLocked"},
+                    {"com.android.systemui.keyguard.SafeUIKeyguardViewMediator$$ExternalSyntheticLambda8",
+                            "run"},
+                    {"com.android.systemui.volume.util.SoundPoolWrapper$makeSound$1", "run"},
+                    {"com.android.systemui.volume.util.SoundPoolWrapper$playSound$1", "run"},
+                    {"com.android.systemui.volume.util.SoundPoolWrapper$playSound$2", "run"},
+                    {"com.android.systemui.screenshot.sep.ScreenshotCaptureSound", "play"},
+                    {"com.android.systemui.media.NotificationPlayer$CreationAndCompletionThread", "run"},
+            };
+        } else if ("android".equals(packageName)) {
+            callers = new String[][]{{"com.android.server.audio.SoundEffectsHelper", null}};
+        } else {
+            return;
+        }
         Method deoptimize;
         try {
             deoptimize = XposedBridge.class.getMethod("deoptimizeMethod", Member.class);
@@ -128,7 +204,11 @@ final class SoundHook {
             try {
                 for (Method m : cl.loadClass(c[0]).getDeclaredMethods()) {
                     // 난독화 과정에서 setupLocked$1 처럼 번호가 붙기도 한다
-                    if (m.getName().equals(c[1]) || m.getName().startsWith(c[1] + "$")) {
+                    if (c[1] == null || m.getName().equals(c[1]) || m.getName().startsWith(c[1] + "$")) {
+                        if (Modifier.isAbstract(m.getModifiers())
+                                || Modifier.isNative(m.getModifiers())) {
+                            continue;
+                        }
                         deoptimize.invoke(null, m);
                     }
                 }
@@ -138,17 +218,33 @@ final class SoundHook {
         }
     }
 
-    /** 바꿀 소리이고 설정이 켜져 있으면 6.1 파일을, 아니면 null 을 돌려준다. */
-    private static ApkSound replacement(String path) throws Exception {
-        String name = match(path);
-        if (name == null) {
-            return null;
-        }
-        if (!ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS)) {
+    private static boolean preloads(String name) {
+        // 화면 캡처 소리만 재생 직전에 불러오고, 다 불러오면 바로 재생한다
+        return sPreloads && !"Screen_Capture".equals(name);
+    }
+
+    private static boolean enabled(String path) {
+        boolean on = ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS);
+        if (!on) {
             logOnce(path, "option is off");
-            return null;
         }
+        return on;
+    }
+
+    private static ApkSound legacySound(String name) throws Exception {
         return ApkSound.open(sModulePath, "assets/sounds/" + name + EXT);
+    }
+
+    /** 6.1 소리를 SoundPool 에 불러온다. 실패하면 0. */
+    private static int loadLegacy(SoundPool pool, String path, String name, int priority) {
+        try (ApkSound sound = legacySound(name)) {
+            int id = pool.load(sound.file.getFD(), sound.offset, sound.length, priority);
+            logOnce(path, id != 0 ? "loaded 6.1 sound #" + id : "SoundPool refused the file");
+            return id;
+        } catch (Throwable t) {
+            logOnce(path, "failed: " + t);
+            return 0;
+        }
     }
 
     private static void logOnce(String path, String result) {
