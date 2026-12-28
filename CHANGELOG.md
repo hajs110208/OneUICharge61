@@ -1,3 +1,10 @@
+## [1.7.1](https://github.com/hajs110208/OneUICharge61/compare/v1.7.0...v1.7.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* rename the module to One UI 6.1 status bar ([c1715bb](https://github.com/hajs110208/OneUICharge61/commit/c1715bb56584053691d73feb257e29c73b587662))
+
 # [1.7.0](https://github.com/hajs110208/OneUICharge61/compare/v1.6.0...v1.7.0) (2026-12-28)
 
 
