@@ -1,3 +1,10 @@
+## [1.7.2](https://github.com/hajs110208/OneUICharge61/compare/v1.7.1...v1.7.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* make system sound replacement more reliable and log each step ([da47572](https://github.com/hajs110208/OneUICharge61/commit/da47572f41fcee6c9805e5cd3eb293269d65fad1))
+
 ## [1.7.1](https://github.com/hajs110208/OneUICharge61/compare/v1.7.0...v1.7.1) (2026-12-28)
 
 
