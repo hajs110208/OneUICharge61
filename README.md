@@ -4,7 +4,7 @@
 # !!! One UI 9 ONLY !!!
 ## Other versions are untested. Battery icon breaks in One UI 8.5 (according to user's report)
 
-SystemUI(`com.android.systemui`)에 아래 세 가지를 적용합니다. 각 기능은 서로 독립적으로 동작합니다.
+SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 네 가지를 적용합니다. 각 기능은 서로 독립적으로 동작합니다.
 
 ## 1. 이전 충전 애니메이션
 새 방식(NowBar/Indicator) 대신 `ChargingViStyle.Old` → `ChargerAnimationView`(Lottie `charging_l*.json`)을 표시합니다.
@@ -28,15 +28,20 @@ SystemUI(`com.android.systemui`)에 아래 세 가지를 적용합니다. 각 �
 - 블루투스 기기가 연결되면 알림창을 내리지 않은 상태와 잠금화면에서도 연결됨 아이콘을 표시합니다.
 - 후킹: `StatusBarIconControllerImpl` 생성자, `hideBySimplification()`, `PhoneStatusBarPolicy` 생성자
 
+## 4. 설정의 배터리 잔량 표시 스위치
+- One UI 8.0 이후 숨겨진 **배터리 잔량 표시** 스위치를 상태표시줄 설정 화면에 다시 표시합니다.
+- 후킹: 설정 앱의 `StatusBarBatteryPercentageController.getAvailabilityStatus()` (LSPosed 범위에 **설정** 필요)
+
 ## 사용
 1. [Releases](https://github.com/hajs110208/OneUICharge61/releases)에서 최신 APK 설치
-2. LSPosed → 모듈 활성화 → 범위: **시스템 UI**
+2. LSPosed → 모듈 활성화 → 범위: **시스템 UI**, **설정**
 3. 시스템 UI 재시작(또는 재부팅)
 
 ## 동작 확인
 `logcat`에서 `[OldChargeAnim]` 검색:
 - `hooked, charging style forced to Old` — 충전 애니메이션 후킹 성공
 - `battery icon hooked (6.1 style)` — 배터리 아이콘 후킹 성공
+- `settings hooked (battery percentage switch)` — 설정 앱 후킹 성공
 - `status icons hooked (power save, VoLTE)` — 상태 아이콘 후킹 성공
 - `bluetooth connected slot: ...` — 블루투스 연결됨 아이콘 슬롯 확인
 - 충전기를 꽂을 때 `PowerUI.ChargingAnimationUI` 로그의 `OverlayType`이 `Old`이면 이전 애니메이션 재생
@@ -64,7 +69,9 @@ SystemUI(`com.android.systemui`)에 아래 세 가지를 적용합니다. 각 �
 8.5 의 상태표시줄 배터리는 Compose(`SamsungBatteryKt.SamsungBattery`)로 그려지므로, 이 컴포저블을
 건너뛰고 같은 자리에 `AndroidView` 로 6.1 스타일 뷰(왼쪽 퍼센트 + 세로형 아이콘)를 넣습니다.
 
-- 퍼센트 표시는 `status_bar_show_battery_percent` 설정을 따릅니다 (설정값이 없으면 표시).
+- 퍼센트 표시는 6.1과 같은 `display_battery_percentage`(System) 설정을 따릅니다 (설정값이 없으면 표시).
+- 설정에서 배터리 아이콘을 끄면(`show_battery_background` ≠ 1) 아이콘 없이 퍼센트만 표시합니다.
+- Good Lock 등에서 배터리를 숨기면(`icon_blacklist`에 `battery_icon` 포함) 배터리 전체를 숨깁니다.
 - 후킹이 3회 이상 실패하면 스스로 꺼져 원래 배터리가 표시됩니다.
 - SystemUI 가 반복 종료되면 LSPosed 에서 모듈을 끄고 재부팅하세요.
 

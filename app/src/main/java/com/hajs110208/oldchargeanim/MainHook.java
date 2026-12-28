@@ -29,6 +29,10 @@ public class MainHook implements IXposedHookLoadPackage {
 
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
+        if (SettingsHook.PKG.equals(lpparam.packageName)) {
+            SettingsHook.install(lpparam.classLoader);
+            return;
+        }
         if (!PKG.equals(lpparam.packageName)) {
             return;
         }
