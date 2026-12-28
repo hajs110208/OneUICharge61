@@ -3,5 +3,9 @@
     <string-array name="xposed_scope">
         <item>com.android.systemui</item>
         <item>com.android.settings</item>
+        <!-- 시스템 사운드: 시스템 프레임워크, 카메라, 화면 캡처 -->
+        <item>android</item>
+        <item>com.sec.android.app.camera</item>
+        <item>com.samsung.android.app.smartcapture</item>
     </string-array>
 </resources>

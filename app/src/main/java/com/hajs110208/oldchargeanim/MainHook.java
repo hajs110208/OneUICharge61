@@ -1,6 +1,7 @@
 package com.hajs110208.oldchargeanim;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
@@ -21,14 +22,22 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
  * PowerUiRune.CHARGING_VI_NOW_BAR 는 static final 이라 값을 바꾸기 불안정하므로,
  * 스타일 값이 전달되는 두 생성자의 인자를 Old 로 바꿔치기한다.
  */
-public class MainHook implements IXposedHookLoadPackage {
+public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
 
     private static final String TAG = "[OldChargeAnim] ";
     private static final String PKG = "com.android.systemui";
     private static final String BASE = "com.android.systemui.power.feature.charginganimation.";
 
     @Override
+    public void initZygote(StartupParam startupParam) {
+        SoundHook.setModulePath(startupParam.modulePath);
+    }
+
+    @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) {
+        // 시스템 사운드 (범위에 들어 있는 모든 앱, 설정에서 켰을 때만 파일을 바꾼다)
+        SoundHook.install(lpparam.packageName);
+
         if (SettingsHook.PKG.equals(lpparam.packageName)) {
             SettingsHook.install(lpparam.classLoader);
             return;
@@ -67,8 +76,12 @@ public class MainHook implements IXposedHookLoadPackage {
         }
 
         // 상태표시줄 배터리 아이콘 (One UI 6.1 스타일) - 위 기능과 독립적으로 동작
-        BatteryIconHook.install(lpparam.classLoader);
-        ComposeBatteryHook.install(lpparam.classLoader);
+        // 화면 구성 도중에 바꾸면 위험하므로 SystemUI 가 시작할 때 한 번만 결정한다
+        if (ModuleOptions.read(ModulePrefs.LEGACY_BATTERY)) {
+            BatteryIconHook.install(lpparam.classLoader);
+            ComposeBatteryHook.install(lpparam.classLoader);
+        }
+        ComposeBatteryHook.keepStatusBarOnCharge(lpparam.classLoader);
 
         // 절전 모드 / VoLTE 상태 아이콘 (One UI 6.1 방식)
         StatusIconHook.install(lpparam.classLoader);

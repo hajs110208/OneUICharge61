@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI 9 설정 앱의 sesl_* 색상 값 -->
+<resources>
+    <color name="oui_background">#010102</color>
+    <color name="oui_card">#17171a</color>
+    <color name="oui_text_primary">#fcfcff</color>
+    <color name="oui_text_secondary">#a3a3a7</color>
+    <color name="oui_divider">#3a3a3d</color>
+    <color name="oui_ripple">#33ffffff</color>
+    <color name="oui_switch_track_off">#636368</color>
+    <color name="oui_primary">#387aff</color>
+    <color name="oui_switch_thumb">#fcfcff</color>
+</resources>

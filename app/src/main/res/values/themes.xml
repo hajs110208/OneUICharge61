@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OneUiSettings" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/oui_background</item>
+        <item name="android:statusBarColor">@color/oui_background</item>
+        <item name="android:navigationBarColor">@color/oui_background</item>
+        <item name="android:windowLightStatusBar">@bool/oui_light_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/oui_light_bars</item>
+    </style>
+
+    <style name="OneUiHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:accessibilityHeading">true</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingTop">16dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textColor">@color/oui_text_secondary</item>
+        <item name="android:textFontWeight">600</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="OneUiFooter">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sec</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:textColor">@color/oui_text_secondary</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="OneUiCard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/oui_card</item>
+        <item name="android:clipToOutline">true</item>
+        <item name="android:divider">@drawable/oui_divider</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:showDividers">middle</item>
+    </style>
+</resources>

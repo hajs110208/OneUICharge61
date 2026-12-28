@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/oui_background"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/small_title"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:ellipsize="end"
+        android:fontFamily="sec"
+        android:gravity="center_vertical"
+        android:importantForAccessibility="no"
+        android:maxLines="1"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:text="@string/settings_title"
+        android:textColor="@color/oui_text_primary"
+        android:textFontWeight="600"
+        android:textSize="20sp" />
+
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:id="@+id/large_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:fontFamily="sec"
+                android:gravity="center"
+                android:minHeight="160dp"
+                android:paddingStart="24dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="40dp"
+                android:text="@string/settings_title"
+                android:textColor="@color/oui_text_primary"
+                android:textFontWeight="400"
+                android:textSize="34sp" />
+
+            <TextView
+                android:id="@+id/inactive_notice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:background="@drawable/oui_card"
+                android:fontFamily="sec"
+                android:paddingStart="20dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="16dp"
+                android:text="@string/inactive_notice"
+                android:textColor="@color/oui_text_primary"
+                android:textSize="15sp"
+                android:visibility="gone" />
+
+            <TextView
+                style="@style/OneUiHeader"
+                android:text="@string/battery_header" />
+
+            <LinearLayout style="@style/OneUiCard">
+
+                <include
+                    android:id="@+id/row_battery"
+                    layout="@layout/row_switch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/OneUiFooter"
+                android:text="@string/battery_footer" />
+
+            <TextView
+                style="@style/OneUiHeader"
+                android:text="@string/icons_header" />
+
+            <LinearLayout style="@style/OneUiCard">
+
+                <include
+                    android:id="@+id/row_power_save"
+                    layout="@layout/row_switch" />
+
+                <include
+                    android:id="@+id/row_volte"
+                    layout="@layout/row_switch" />
+
+                <include
+                    android:id="@+id/row_bluetooth"
+                    layout="@layout/row_switch" />
+
+                <include
+                    android:id="@+id/row_alarm"
+                    layout="@layout/row_switch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/OneUiFooter"
+                android:text="@string/icons_footer" />
+
+            <TextView
+                style="@style/OneUiHeader"
+                android:text="@string/sounds_header" />
+
+            <LinearLayout style="@style/OneUiCard">
+
+                <include
+                    android:id="@+id/row_sounds"
+                    layout="@layout/row_switch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/OneUiFooter"
+                android:text="@string/sounds_footer" />
+
+            <LinearLayout
+                style="@style/OneUiCard"
+                android:layout_marginTop="24dp">
+
+                <TextView
+                    android:id="@+id/row_restart"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/oui_row_ripple"
+                    android:fontFamily="sec"
+                    android:gravity="center_vertical"
+                    android:minHeight="56dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:text="@string/restart_system_ui"
+                    android:textColor="@color/oui_text_primary"
+                    android:textFontWeight="400"
+                    android:textSize="17sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -1,9 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 설정이 바뀌었음을 SystemUI 에 알리기 위해 필요 -->
+    <queries>
+        <package android:name="com.android.systemui" />
+    </queries>
+
+    <!-- 설정 화면만 SystemUI 후킹 코드에 요청을 보낼 수 있게 한다 -->
+    <permission
+        android:name="com.hajs110208.oldchargeanim.permission.CONTROL"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.hajs110208.oldchargeanim.permission.CONTROL" />
+
     <application
         android:allowBackup="false"
         android:label="@string/app_name">
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true"
+            android:theme="@style/Theme.OneUiSettings">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="de.robv.android.xposed.category.MODULE_SETTINGS" />
+            </intent-filter>
+        </activity>
 
         <meta-data
             android:name="xposedmodule"
@@ -14,6 +36,9 @@
         <meta-data
             android:name="xposedminversion"
             android:value="93" />
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
         <meta-data
             android:name="xposedscope"
             android:resource="@array/xposed_scope" />

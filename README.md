@@ -4,7 +4,7 @@
 # !!! One UI 9 ONLY !!!
 ## Other versions are untested. Battery icon breaks in One UI 8.5 (according to user's report)
 
-SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 네 가지를 적용합니다. 각 기능은 서로 독립적으로 동작합니다.
+SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기능을 적용합니다. 각 기능은 서로 독립적으로 동작합니다.
 
 ## 1. 이전 충전 애니메이션
 새 방식(NowBar/Indicator) 대신 `ChargingViStyle.Old` → `ChargerAnimationView`(Lottie `charging_l*.json`)을 표시합니다.
@@ -33,15 +33,31 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 네
 - One UI 8.0 이후 숨겨진 **배터리 잔량 표시** 스위치를 상태표시줄 설정 화면에 다시 표시합니다.
 - 후킹: 설정 앱의 `StatusBarBatteryPercentageController.getAvailabilityStatus()` (LSPosed 범위에 **설정** 필요)
 
+## 5. One UI 6.1 시스템 사운드 (기본 꺼짐)
+- 충전, 고속 충전, 배터리 부족, 잠금, 잠금 해제, 음량 조절, 화면 캡처, 무음 해제, 카메라 소리를 6.1 파일(`assets/sounds`)로 바꿉니다.
+- 후킹: `SoundPool.load(String, int)`, `MediaPlayer.setDataSource()` — LSPosed 범위에 있는 앱에서만 동작
+- 무음 해제와 카메라 소리는 시스템 UI가 재생하지 않으므로 범위에 **시스템 프레임워크**, **카메라**가 필요합니다.
+  카메라 앱이 네이티브 코드로 재생하는 소리는 바꿀 수 없습니다.
+
+## 모듈 설정 화면
+앱 서랍의 모듈 앱(또는 LSPosed → 모듈 설정)에서 켜고 끌 수 있습니다. 한국어와 영어를 지원합니다.
+
+| 항목 | 기본값 | 적용 시점 |
+| --- | --- | --- |
+| One UI 6.1 배터리 아이콘 | 켜짐 | 시스템 UI 재시작 |
+| 절전 모드 / VoLTE / 블루투스 연결됨 / 알람 아이콘 | 켜짐 | 바로 |
+| One UI 6.1 시스템 사운드 | 꺼짐 | 재부팅 |
+
 ## 사용
 1. [Releases](https://github.com/hajs110208/OneUICharge61/releases)에서 최신 APK 설치
-2. LSPosed → 모듈 활성화 → 범위: **시스템 UI**, **설정**
+2. LSPosed → 모듈 활성화 → 범위: **시스템 UI**, **설정** (시스템 사운드를 모두 바꾸려면 **시스템 프레임워크**, **카메라**, **Samsung capture**도 추가)
 3. 시스템 UI 재시작(또는 재부팅)
 
 ## 동작 확인
 `logcat`에서 `[OldChargeAnim]` 검색:
 - `hooked, charging style forced to Old` — 충전 애니메이션 후킹 성공
 - `battery icon hooked (6.1 style)` — 배터리 아이콘 후킹 성공
+- `sounds hooked in <패키지>` — 시스템 사운드 후킹 성공
 - `settings hooked (battery percentage switch)` — 설정 앱 후킹 성공
 - `status icons hooked (power save, VoLTE)` — 상태 아이콘 후킹 성공
 - `bluetooth connected slot: ...` — 블루투스 연결됨 아이콘 슬롯 확인

@@ -6,10 +6,13 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Resources;
 import android.database.ContentObserver;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.Process;
 import android.provider.Settings;
+import android.view.Display;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -54,6 +57,7 @@ final class StatusIconHook {
     private StatusIconHook() {}
 
     static void install(ClassLoader cl) {
+        ModuleOptions.loadIcons();
         try {
             Class<?> controller = cl.loadClass(CONTROLLER);
 
@@ -75,10 +79,17 @@ final class StatusIconHook {
                     final Object instance = param.thisObject;
                     // 아이콘 뷰를 만들기 때문에 메인 스레드에서, 생성이 끝난 뒤 등록한다
                     new Handler(Looper.getMainLooper()).post(() -> {
+                        PowerSaveIcon powerSave = null;
                         try {
-                            new PowerSaveIcon(instance).start();
+                            powerSave = new PowerSaveIcon(instance);
+                            powerSave.start();
                         } catch (Throwable t) {
                             XposedBridge.log(TAG + "power save icon failed: " + t);
+                        }
+                        try {
+                            observeOptions(instance, powerSave);
+                        } catch (Throwable t) {
+                            XposedBridge.log(TAG + "icon options observer failed: " + t);
                         }
                     });
                 }
@@ -114,9 +125,49 @@ final class StatusIconHook {
     }
 
     private static boolean isAlwaysAllowed(String slot) {
-        return slot.startsWith(VOLTE_SLOT_PREFIX) || slot.equals(sPowerSlot)
-                || slot.equals(sBluetoothSlot)
-                || slot.equals(sAlarmSlot);
+        return (ModuleOptions.volte && slot.startsWith(VOLTE_SLOT_PREFIX))
+                || (ModuleOptions.powerSave && slot.equals(sPowerSlot))
+                || (ModuleOptions.bluetooth && slot.equals(sBluetoothSlot))
+                || (ModuleOptions.alarm && slot.equals(sAlarmSlot));
+    }
+
+    /**
+     * 설정 화면에서 값을 바꾸면 다시 읽어 바로 적용한다.
+     * 서명 권한으로 보호되어 이 모듈의 설정 화면만 보낼 수 있다.
+     */
+    private static void observeOptions(final Object controller, final PowerSaveIcon powerSave)
+            throws Exception {
+        Context context = (Context) field(controller, "mContext");
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                if (ModulePrefs.ACTION_RESTART.equals(i.getAction())) {
+                    Process.killProcess(Process.myPid()); // 시스템이 바로 다시 띄운다
+                    return;
+                }
+                if (!ModuleOptions.loadIcons()) {
+                    return;
+                }
+                try {
+                    if (powerSave != null) {
+                        powerSave.update();
+                    }
+                    // 통신사 변경 때 SystemUI 가 쓰는 것과 같은 방법으로 숨김 여부를 다시 계산한다
+                    controller.getClass().getMethod("refreshIconGroups", int.class)
+                            .invoke(controller, Display.DEFAULT_DISPLAY);
+                } catch (Throwable t) {
+                    XposedBridge.log(TAG + "icon refresh failed: " + t);
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter(ModulePrefs.ACTION_CHANGED);
+        filter.addAction(ModulePrefs.ACTION_RESTART);
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(receiver, filter, ModulePrefs.PERMISSION, null,
+                    Context.RECEIVER_EXPORTED);
+        } else {
+            context.registerReceiver(receiver, filter, ModulePrefs.PERMISSION, null);
+        }
     }
 
     /** 절전 상태에 맞춰 아이콘을 켜고 끈다. (6.1 과 같이 긴급 모드에서는 숨김) */
@@ -187,11 +238,15 @@ final class StatusIconHook {
             return DEFAULT_POWER_SLOT;
         }
 
-        private void update() {
+        void update() {
+            if (slot == null) {
+                return; // 아이콘을 등록하지 못함
+            }
             try {
                 boolean emergency = Settings.System.getInt(
                         context.getContentResolver(), SETTING_EMERGENCY_MODE, 0) == 1;
-                setIconVisibility.invoke(controller, slot, power.isPowerSaveMode() && !emergency);
+                setIconVisibility.invoke(controller, slot,
+                        ModuleOptions.powerSave && power.isPowerSaveMode() && !emergency);
             } catch (Throwable t) {
                 XposedBridge.log(TAG + "power save icon update failed: " + t);
             }

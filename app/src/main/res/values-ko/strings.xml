@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">이전 충전 애니메이션</string>
+    <string name="xposed_description">이전 One UI의 충전 애니메이션과 One UI 6.1 스타일의 배터리 아이콘, 상태표시줄 아이콘, 시스템 사운드를 사용합니다.</string>
+    <string name="settings_title">One UI 6.1 스타일</string>
+    <string name="inactive_notice">모듈이 활성화되어 있지 않습니다. LSPosed에서 모듈을 켜고 시스템 UI를 적용 범위에 추가한 뒤 이 앱을 다시 여세요.</string>
+    <string name="battery_header">배터리</string>
+    <string name="legacy_battery">One UI 6.1 배터리 아이콘</string>
+    <string name="legacy_battery_summary">세로형 아이콘과 왼쪽 퍼센트로 표시</string>
+    <string name="battery_footer">시스템 UI를 다시 시작하면 적용됩니다.</string>
+    <string name="icons_header">숨겨진 아이콘 표시</string>
+    <string name="icons_footer">알림창을 내리지 않은 화면과 잠금화면에 표시할 아이콘을 선택하세요. 끄면 One UI 기본 동작으로 돌아갑니다.</string>
+    <string name="icon_power_save">절전 모드</string>
+    <string name="icon_power_save_summary">절전 모드를 켰을 때 별도 아이콘 표시</string>
+    <string name="icon_volte">VoLTE</string>
+    <string name="icon_volte_summary">VoLTE를 사용할 수 있을 때 표시</string>
+    <string name="icon_bluetooth">블루투스 연결됨</string>
+    <string name="icon_bluetooth_summary">블루투스 기기가 연결됐을 때 표시</string>
+    <string name="icon_alarm">알람</string>
+    <string name="icon_alarm_summary">설정된 알람이 있을 때 표시</string>
+    <string name="sounds_header">소리</string>
+    <string name="legacy_sounds">One UI 6.1 시스템 사운드</string>
+    <string name="legacy_sounds_summary">충전, 배터리 부족, 잠금, 음량, 화면 캡처 등</string>
+    <string name="sounds_footer">휴대전화를 재부팅하면 모두 적용됩니다. 무음 해제음과 카메라 소리를 바꾸려면 LSPosed 적용 범위에 시스템 프레임워크와 카메라도 추가하세요.</string>
+    <string name="restart_system_ui">시스템 UI 다시 시작</string>
+    <string name="restart_message">화면이 잠시 깜빡이고 상태표시줄과 알림창이 다시 시작됩니다.</string>
+    <string name="restart_confirm">다시 시작</string>
+</resources>

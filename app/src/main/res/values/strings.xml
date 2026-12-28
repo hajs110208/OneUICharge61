@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">이전 충전 애니메이션</string>
-    <string name="xposed_description">SystemUI의 새 충전 애니메이션(NowBar/Indicator) 대신 이전 One UI의 충전 애니메이션을 표시합니다.</string>
+    <string name="app_name">Old Charging Animation</string>
+    <string name="xposed_description">Brings back the older One UI charging animation, plus One UI 6.1 style battery icon, status bar icons and system sounds.</string>
+    <string name="settings_title">One UI 6.1 style</string>
+    <string name="inactive_notice">The module isn’t active. Turn it on in LSPosed, add System UI to its scope, then open this app again.</string>
+    <string name="battery_header">Battery</string>
+    <string name="legacy_battery">One UI 6.1 battery icon</string>
+    <string name="legacy_battery_summary">Vertical icon with the percentage on the left</string>
+    <string name="battery_footer">Applied after System UI restarts.</string>
+    <string name="icons_header">Show hidden icons</string>
+    <string name="icons_footer">Choose which icons appear on the lock screen and while the notification panel is closed. Turning one off restores the One UI default.</string>
+    <string name="icon_power_save">Power saving</string>
+    <string name="icon_power_save_summary">Show a separate icon while Power saving is on</string>
+    <string name="icon_volte">VoLTE</string>
+    <string name="icon_volte_summary">Show when VoLTE is available</string>
+    <string name="icon_bluetooth">Bluetooth connected</string>
+    <string name="icon_bluetooth_summary">Show when a Bluetooth device is connected</string>
+    <string name="icon_alarm">Alarm</string>
+    <string name="icon_alarm_summary">Show when an alarm is set</string>
+    <string name="sounds_header">Sounds</string>
+    <string name="legacy_sounds">One UI 6.1 system sounds</string>
+    <string name="legacy_sounds_summary">Charging, low battery, lock, volume, screenshot and more</string>
+    <string name="sounds_footer">Restart your phone to apply every sound. To change the silent mode off and camera sounds, also add System Framework and Camera to the LSPosed scope.</string>
+    <string name="restart_system_ui">Restart System UI</string>
+    <string name="restart_message">The screen will flicker briefly while the status bar and notification panel restart.</string>
+    <string name="restart_confirm">Restart</string>
 </resources>

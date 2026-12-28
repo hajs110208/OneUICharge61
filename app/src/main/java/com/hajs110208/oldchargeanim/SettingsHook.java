@@ -35,7 +35,9 @@ final class SettingsHook {
                     new XC_MethodHook() {
                         @Override
                         protected void afterHookedMethod(MethodHookParam param) {
-                            if (Integer.valueOf(UNSUPPORTED_ON_DEVICE).equals(param.getResult())) {
+                            // 원래 배터리 아이콘은 이 값을 쓰지 않으므로 6.1 아이콘을 쓸 때만 표시한다
+                            if (Integer.valueOf(UNSUPPORTED_ON_DEVICE).equals(param.getResult())
+                                    && ModuleOptions.read(ModulePrefs.LEGACY_BATTERY)) {
                                 // 원래 코드도 DeX 에서는 스위치를 비활성화한다
                                 param.setResult(isDesktopMode(param.thisObject, cl)
                                         ? DISABLED_DEPENDENT_SETTING : AVAILABLE);
