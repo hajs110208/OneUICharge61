@@ -1,3 +1,10 @@
+## [1.7.4](https://github.com/hajs110208/OneUICharge61/compare/v1.7.3...v1.7.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* pick system sounds at play time and cover the system framework ([c93dd51](https://github.com/hajs110208/OneUICharge61/commit/c93dd51447d314e443cf83c58b83202d2597b6d2))
+
 ## [1.7.3](https://github.com/hajs110208/OneUICharge61/compare/v1.7.2...v1.7.3) (2026-12-28)
 
 
