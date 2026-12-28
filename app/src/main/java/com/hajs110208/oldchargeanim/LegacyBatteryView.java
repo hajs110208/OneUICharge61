@@ -12,7 +12,6 @@ import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -26,7 +25,6 @@ import android.widget.TextView;
  */
 final class LegacyBatteryView extends LinearLayout {
 
-    private static final String SETTING_SHOW_PERCENT = "status_bar_show_battery_percent";
     private static final int WHITE = 0xFFFFFFFF;
     private static final int DARK = 0xFF141414;
 
@@ -338,6 +336,7 @@ final class LegacyBatteryView extends LinearLayout {
     private final float density;
 
     private int level = -1;
+    private boolean showPercent = true;
     private boolean plugged;
     private boolean charging;
     private int status = BatteryManager.BATTERY_STATUS_UNKNOWN;
@@ -353,6 +352,7 @@ final class LegacyBatteryView extends LinearLayout {
     private final ContentObserver observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
         @Override
         public void onChange(boolean selfChange, Uri uri) {
+            readSettings();
             refresh();
         }
     };
@@ -390,6 +390,7 @@ final class LegacyBatteryView extends LinearLayout {
         addView(icon, ilp);
 
         VIEWS.add(this);
+        readSettings();
         refresh();
     }
 
@@ -432,11 +433,11 @@ final class LegacyBatteryView extends LinearLayout {
             if (sticky != null) {
                 readIntent(sticky);
             }
-            getContext().getContentResolver().registerContentObserver(
-                    Settings.System.getUriFor(SETTING_SHOW_PERCENT), false, observer);
+            BatterySettings.observe(getContext(), observer);
         } catch (Throwable ignored) {
             // 값이 갱신되지 않을 뿐 SystemUI 에는 영향 없음
         }
+        readSettings();
         refresh();
     }
 
@@ -474,19 +475,28 @@ final class LegacyBatteryView extends LinearLayout {
         refresh();
     }
 
-    private boolean showPercent() {
+    /** 설정 / Good Lock 의 표시 설정을 반영한다. 읽지 못하면 모두 표시. */
+    private void readSettings() {
+        boolean hidden = false;
+        boolean showIcon = true;
+        showPercent = true;
         try {
-            return Settings.System.getInt(getContext().getContentResolver(),
-                    SETTING_SHOW_PERCENT, 1) != 0;
-        } catch (Throwable t) {
-            return true;
+            Context c = getContext();
+            hidden = BatterySettings.isHidden(c);
+            showIcon = BatterySettings.showIcon(c);
+            showPercent = BatterySettings.showPercent(c);
+        } catch (Throwable ignored) {
+            // 기본값(모두 표시) 사용
         }
+        // GONE 이면 AndroidViewHolder 도 0 크기로 측정되어 빈 자리가 남지 않는다
+        setVisibility(hidden ? View.GONE : View.VISIBLE);
+        icon.setVisibility(showIcon ? View.VISIBLE : View.GONE);
     }
 
     private void refresh() {
         lastTint = tint();
         percent.setTextColor(lastTint);
-        boolean show = showPercent() && level >= 0;
+        boolean show = showPercent && level >= 0;
         percent.setVisibility(show ? View.VISIBLE : View.GONE);
         if (show) {
             percent.setText(level + "%");

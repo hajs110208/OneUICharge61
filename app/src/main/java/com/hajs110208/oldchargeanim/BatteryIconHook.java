@@ -192,7 +192,7 @@ final class BatteryIconHook {
         icon.setLayoutParams(lp);
     }
 
-    /** 8.5 가 퍼센트를 표시해야 하는 조건일 때 아이콘 왼쪽에 퍼센트 TextView 를 둔다. */
+    /** 잔량 표시 설정이 켜져 있거나 배터리 아이콘을 숨겼을 때 아이콘 왼쪽에 퍼센트 TextView 를 둔다. */
     private static void syncPercentView(View view) throws Exception {
         if (!(view instanceof LinearLayout)) {
             return;
@@ -202,7 +202,14 @@ final class BatteryIconHook {
         boolean notShowBg = getBool(view, "mNotShowBatteryBackgroundSamsungSetting");
         int mode = getInt(view, "mShowPercentMode");
         boolean direct = getBool(view, "mIsDirectPowerMode");
-        boolean show = ((notShowBg && mode != 2) || mode == 1 || mode == 3) && !direct;
+        boolean show = ((BatterySettings.showPercent(view.getContext()) && mode != 2)
+                || mode == 1 || mode == 3) && !direct;
+
+        // 설정에서 배터리 아이콘을 끄면 숫자만 남긴다
+        ImageView icon = (ImageView) getField(view, "mBatteryIconView");
+        if (icon != null) {
+            icon.setVisibility(notShowBg && show ? View.GONE : View.VISIBLE);
+        }
 
         TextView tv = PERCENT_VIEWS.get(view);
         if (!show) {
