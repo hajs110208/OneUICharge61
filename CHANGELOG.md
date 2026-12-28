@@ -1,3 +1,10 @@
+## [1.7.5](https://github.com/hajs110208/OneUICharge61/compare/v1.7.4...v1.7.5) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep the system volume level for One UI 6.1 sounds ([6d0e7db](https://github.com/hajs110208/OneUICharge61/commit/6d0e7dbadd341dd1deba8445dd6158e0f9a4d54a))
+
 ## [1.7.4](https://github.com/hajs110208/OneUICharge61/compare/v1.7.3...v1.7.4) (2026-12-28)
 
 
