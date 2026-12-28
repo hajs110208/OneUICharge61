@@ -21,11 +21,12 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 네
 적용 범위: **상단 상태표시줄**(`system_icons.xml`의 `BatteryMeterView`). 잠금화면 상태표시줄(Compose)과 AOD는 바꾸지 않습니다.
 6.1의 블링크(배터리 과열 시 깜빡임)와 Defender 방패 아이콘 변형은 구현하지 않았습니다.
 
-## 3. 상태 아이콘 (절전 모드 / VoLTE / 블루투스)
+## 3. 상태 아이콘 (절전 모드 / VoLTE / 블루투스 / 알람)
 - 절전 모드를 켜면 6.1처럼 별도의 절전 아이콘(`stat_sys_power_saver`)을 상태표시줄에 표시합니다.
 - 알림창을 내리지 않은 상태와 잠금화면에서도 VoLTE 아이콘(`ims_volte`, `ims_volte2`)을 표시합니다.
   듀얼심 신호 아이콘이 하나로 합쳐진 경우에는 원래 동작대로 기본 통화 SIM의 VoLTE 아이콘만 표시됩니다.
 - 블루투스 기기가 연결되면 알림창을 내리지 않은 상태와 잠금화면에서도 연결됨 아이콘을 표시합니다.
+- 알람이 설정되어 있으면 알림창을 내리지 않은 상태와 잠금화면에서도 알람 아이콘을 표시합니다.
 - 후킹: `StatusBarIconControllerImpl` 생성자, `hideBySimplification()`, `PhoneStatusBarPolicy` 생성자
 
 ## 4. 설정의 배터리 잔량 표시 스위치
@@ -44,6 +45,7 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 네
 - `settings hooked (battery percentage switch)` — 설정 앱 후킹 성공
 - `status icons hooked (power save, VoLTE)` — 상태 아이콘 후킹 성공
 - `bluetooth connected slot: ...` — 블루투스 연결됨 아이콘 슬롯 확인
+- `alarm slot: ...` — 알람 아이콘 슬롯 확인
 - 충전기를 꽂을 때 `PowerUI.ChargingAnimationUI` 로그의 `OverlayType`이 `Old`이면 이전 애니메이션 재생
 
 ## 빌드 / 릴리스 (CI)

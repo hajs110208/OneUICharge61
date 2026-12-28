@@ -26,9 +26,9 @@ import de.robv.android.xposed.XposedBridge;
  *    새 버전은 이 코드를 없애고 배터리 아이콘 안에 표시하지만, 드로어블은 그대로 남아 있으므로
  *    같은 StatusBarIconControllerImpl 에 아이콘을 다시 등록한다.
  *
- * 2) VoLTE / 블루투스 연결됨 아이콘
+ * 2) VoLTE / 블루투스 연결됨 / 알람 아이콘
  *    StatusBarIconControllerImpl.hideBySimplification() 이 HOME/KEYGUARD 위치에서 허용 목록에 없는 슬롯을
- *    숨긴다. (알림창을 내리면 위치가 달라 보인다) ims_volte*, 블루투스 연결됨, 절전 슬롯은
+ *    숨긴다. (알림창을 내리면 위치가 달라 보인다) ims_volte*, 블루투스 연결됨, 알람, 절전 슬롯은
  *    숨기지 않게 한다. (연결 없이 켜져만 있는 블루투스 아이콘은 별도 슬롯이라 원래대로 숨겨진다)
  *    듀얼심 통합 신호 아이콘일 때의 hideByStackedMobileIcon() 은 그대로 둔다.
  */
@@ -48,6 +48,8 @@ final class StatusIconHook {
 
     /** 블루투스 연결됨 아이콘의 슬롯 이름. PhoneStatusBarPolicy 가 생성되면 채워진다. */
     private static volatile String sBluetoothSlot;
+    /** 알람 아이콘의 슬롯 이름. 위와 같이 채워진다. */
+    private static volatile String sAlarmSlot;
 
     private StatusIconHook() {}
 
@@ -98,16 +100,23 @@ final class StatusIconHook {
                     } catch (Throwable t) {
                         XposedBridge.log(TAG + "bluetooth slot lookup failed: " + t);
                     }
+                    try {
+                        sAlarmSlot = (String) field(param.thisObject, "mSlotAlarmClock");
+                        XposedBridge.log(TAG + "alarm slot: " + sAlarmSlot);
+                    } catch (Throwable t) {
+                        XposedBridge.log(TAG + "alarm slot lookup failed: " + t);
+                    }
                 }
             });
         } catch (Throwable t) {
-            XposedBridge.log(TAG + "bluetooth icon hook failed: " + t);
+            XposedBridge.log(TAG + "bluetooth/alarm icon hook failed: " + t);
         }
     }
 
     private static boolean isAlwaysAllowed(String slot) {
         return slot.startsWith(VOLTE_SLOT_PREFIX) || slot.equals(sPowerSlot)
-                || slot.equals(sBluetoothSlot);
+                || slot.equals(sBluetoothSlot)
+                || slot.equals(sAlarmSlot);
     }
 
     /** 절전 상태에 맞춰 아이콘을 켜고 끈다. (6.1 과 같이 긴급 모드에서는 숨김) */
