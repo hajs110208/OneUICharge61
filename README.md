@@ -57,7 +57,9 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 `logcat`에서 `[OldChargeAnim]` 검색:
 - `hooked, charging style forced to Old` — 충전 애니메이션 후킹 성공
 - `battery icon hooked (6.1 style)` — 배터리 아이콘 후킹 성공
-- `sounds hooked in <패키지>, enabled=true` — 시스템 사운드 후킹 성공, 설정 켜짐
+- `sounds hooked in <패키지>` — 시스템 사운드 후킹 성공
+- `options saved: ...` — 설정 화면에서 바꾼 값이 SystemUI에 저장됨
+- `legacy battery=..., legacy sounds=...` — SystemUI가 시작할 때 읽은 설정
 - `sound <경로>: replaced ...` — 6.1 소리로 교체됨 (`option is off`는 설정 꺼짐, `failed`는 오류)
 - `settings hooked (battery percentage switch)` — 설정 앱 후킹 성공
 - `status icons hooked (power save, VoLTE)` — 상태 아이콘 후킹 성공

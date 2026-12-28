@@ -79,6 +79,7 @@ final class StatusIconHook {
                     final Object instance = param.thisObject;
                     // 아이콘 뷰를 만들기 때문에 메인 스레드에서, 생성이 끝난 뒤 등록한다
                     new Handler(Looper.getMainLooper()).post(() -> {
+                        ModuleOptions.loadIcons(); // 이제 컨텍스트가 있으므로 저장된 값을 읽을 수 있다
                         PowerSaveIcon powerSave = null;
                         try {
                             powerSave = new PowerSaveIcon(instance);
@@ -141,6 +142,7 @@ final class StatusIconHook {
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context c, Intent i) {
+                ModuleOptions.save(c, i.getStringExtra(ModulePrefs.EXTRA_STATE));
                 if (ModulePrefs.ACTION_RESTART.equals(i.getAction())) {
                     Process.killProcess(Process.myPid()); // 시스템이 바로 다시 띄운다
                     return;

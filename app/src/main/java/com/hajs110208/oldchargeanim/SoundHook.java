@@ -100,8 +100,7 @@ final class SoundHook {
                     }
                 }
             });
-            XposedBridge.log(TAG + "sounds hooked in " + packageName + ", enabled="
-                    + ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS));
+            XposedBridge.log(TAG + "sounds hooked in " + packageName);
         } catch (Throwable t) {
             XposedBridge.log(TAG + "sound hook failed: " + t);
         }

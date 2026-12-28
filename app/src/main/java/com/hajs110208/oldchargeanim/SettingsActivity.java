@@ -39,6 +39,9 @@ public class SettingsActivity extends Activity {
                 R.string.legacy_sounds, R.string.legacy_sounds_summary);
         bindRestart();
         bindTitle();
+        if (active) {
+            notifySystemUi(ModulePrefs.ACTION_CHANGED); // 이전 버전에서 저장한 값도 전달되도록
+        }
     }
 
     /**
@@ -100,8 +103,15 @@ public class SettingsActivity extends Activity {
                 .show());
     }
 
+    /** 전체 설정값을 함께 보낸다. SystemUI 가 저장해 두고 다른 앱도 그 값을 읽는다. */
     private void notifySystemUi(String action) {
-        sendBroadcast(new Intent(action).setPackage(ModulePrefs.SYSTEM_UI));
+        StringBuilder state = new StringBuilder();
+        for (String key : ModulePrefs.ALL) {
+            boolean on = prefs.getBoolean(key, ModulePrefs.defaultValue(key));
+            state.append(key).append(on ? "=1;" : "=0;");
+        }
+        sendBroadcast(new Intent(action).setPackage(ModulePrefs.SYSTEM_UI)
+                .putExtra(ModulePrefs.EXTRA_STATE, state.toString()));
     }
 
     /** One UI 처럼 스크롤하면 큰 제목이 사라지고 위쪽에 작은 제목이 나타난다. */

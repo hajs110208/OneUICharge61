@@ -13,6 +13,18 @@ final class ModulePrefs {
     static final String ALARM = "icon_alarm";
     static final String LEGACY_SOUNDS = "legacy_sounds";
 
+    static final String[] ALL = {
+            LEGACY_BATTERY, POWER_SAVE, VOLTE, BLUETOOTH, ALARM, LEGACY_SOUNDS,
+    };
+
+    /**
+     * SystemUI 가 전체 설정값을 저장해 두는 Settings.Global 키. ("이름=1;이름=0;...")
+     * 권한 없이 읽을 수 있어 후킹된 모든 앱이 같은 값을 본다.
+     */
+    static final String STATE_KEY = "oneui61_status_bar_options";
+    /** 알림에 담아 보내는 전체 설정값. 형식은 위와 같다. */
+    static final String EXTRA_STATE = "state";
+
     static final String SYSTEM_UI = "com.android.systemui";
     /** 아래 알림을 보낼 수 있는 권한. 서명 권한이라 이 앱만 가질 수 있다. */
     static final String PERMISSION = PACKAGE + ".permission.CONTROL";
@@ -26,5 +38,21 @@ final class ModulePrefs {
     /** 저장된 적이 없을 때의 값. 시스템 사운드만 꺼져 있다. */
     static boolean defaultValue(String key) {
         return !LEGACY_SOUNDS.equals(key);
+    }
+
+    /** 저장된 문자열에서 값을 찾는다. 없으면 null. */
+    static Boolean parse(String state, String key) {
+        if (state == null) {
+            return null;
+        }
+        for (String item : state.split(";")) {
+            if (item.equals(key + "=1")) {
+                return Boolean.TRUE;
+            }
+            if (item.equals(key + "=0")) {
+                return Boolean.FALSE;
+            }
+        }
+        return null;
     }
 }

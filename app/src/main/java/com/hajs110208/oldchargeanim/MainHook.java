@@ -1,5 +1,10 @@
 package com.hajs110208.oldchargeanim;
 
+import android.app.Application;
+import android.content.Context;
+
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XC_MethodHook;
@@ -78,14 +83,32 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
 
         // 상태표시줄 배터리 아이콘 (One UI 6.1 스타일) - 위 기능과 독립적으로 동작
         // 화면 구성 도중에 바꾸면 위험하므로 SystemUI 가 시작할 때 한 번만 결정한다
-        if (ModuleOptions.read(ModulePrefs.LEGACY_BATTERY)) {
-            BatteryIconHook.install(lpparam.classLoader);
-            ComposeBatteryHook.install(lpparam.classLoader);
-        }
+        installBatteryOnAttach(lpparam.classLoader);
         ComposeBatteryHook.keepStatusBarOnCharge(lpparam.classLoader);
 
         // 절전 모드 / VoLTE 상태 아이콘 (One UI 6.1 방식)
         StatusIconHook.install(lpparam.classLoader);
+    }
+
+    /** 저장된 설정을 읽으려면 컨텍스트가 필요하므로 Application.attach() 직전(SystemUI 초기화 전)에 설치한다. */
+    private static void installBatteryOnAttach(final ClassLoader cl) {
+        final AtomicBoolean done = new AtomicBoolean();
+        XposedBridge.hookAllMethods(Application.class, "attach", new XC_MethodHook() {
+            @Override
+            protected void beforeHookedMethod(MethodHookParam param) {
+                if (!done.compareAndSet(false, true)) {
+                    return;
+                }
+                ModuleOptions.setContext((Context) param.args[0]);
+                boolean legacy = ModuleOptions.read(ModulePrefs.LEGACY_BATTERY);
+                XposedBridge.log(TAG + "legacy battery=" + legacy
+                        + ", legacy sounds=" + ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS));
+                if (legacy) {
+                    BatteryIconHook.install(cl);
+                    ComposeBatteryHook.install(cl);
+                }
+            }
+        });
     }
 
     /**
