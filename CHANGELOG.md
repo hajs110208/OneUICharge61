@@ -1,3 +1,10 @@
+## [1.7.3](https://github.com/hajs110208/OneUICharge61/compare/v1.7.2...v1.7.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* deliver module options to SystemUI directly ([4518f96](https://github.com/hajs110208/OneUICharge61/commit/4518f9618d85966995566a139c6bf4407d52f022))
+
 ## [1.7.2](https://github.com/hajs110208/OneUICharge61/compare/v1.7.1...v1.7.2) (2026-12-28)
 
 
