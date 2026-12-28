@@ -45,6 +45,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         if (!PKG.equals(lpparam.packageName)) {
             return;
         }
+        SoundHook.deoptimizeCallers(lpparam.classLoader);
         try {
             final ClassLoader cl = lpparam.classLoader;
             final Class<?> styleClass = XposedHelpers.findClass(BASE + "ChargingViStyle", cl);

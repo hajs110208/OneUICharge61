@@ -1,10 +1,15 @@
 package com.hajs110208.oldchargeanim;
 
-import android.content.res.AssetFileDescriptor;
-import android.content.res.AssetManager;
 import android.media.MediaPlayer;
 import android.media.SoundPool;
 import android.net.Uri;
+
+import java.io.FileNotFoundException;
+import java.io.RandomAccessFile;
+import java.lang.reflect.Member;
+import java.lang.reflect.Method;
+import java.util.HashSet;
+import java.util.Set;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
@@ -31,7 +36,8 @@ final class SoundHook {
     private static final String[] THEMES = {"", "_Calm", "_Fun", "_Retro"};
 
     private static String sModulePath;
-    private static AssetManager sAssets;
+    /** 이미 로그를 남긴 소리. (같은 줄이 계속 쌓이지 않게 한다) */
+    private static final Set<String> LOGGED = new HashSet<>();
     private static boolean sInstalled;
 
     private SoundHook() {}
@@ -54,16 +60,19 @@ final class SoundHook {
                     if (a == null || a.length != 2 || !(a[0] instanceof String)) {
                         return;
                     }
-                    try (AssetFileDescriptor fd = replacement((String) a[0])) {
-                        if (fd == null) {
+                    String path = (String) a[0];
+                    try (ApkSound sound = replacement(path)) {
+                        if (sound == null) {
                             return;
                         }
-                        int id = ((SoundPool) param.thisObject).load(fd, (Integer) a[1]);
+                        int id = ((SoundPool) param.thisObject).load(sound.file.getFD(),
+                                sound.offset, sound.length, (Integer) a[1]);
+                        logOnce(path, id != 0 ? "replaced (SoundPool)" : "SoundPool refused the file");
                         if (id != 0) {
                             param.setResult(id);
                         }
                     } catch (Throwable t) {
-                        XposedBridge.log(TAG + "sound replace failed: " + t);
+                        logOnce(path, "failed: " + t);
                     }
                 }
             });
@@ -78,31 +87,79 @@ final class SoundHook {
                     } else if (a != null && a.length > 1 && a[1] instanceof Uri) {
                         path = a[1].toString();
                     }
-                    try (AssetFileDescriptor fd = replacement(path)) {
-                        if (fd == null) {
+                    try (ApkSound sound = replacement(path)) {
+                        if (sound == null) {
                             return;
                         }
                         ((MediaPlayer) param.thisObject).setDataSource(
-                                fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                                sound.file.getFD(), sound.offset, sound.length);
+                        logOnce(path, "replaced (MediaPlayer)");
                         param.setResult(null);
                     } catch (Throwable t) {
-                        XposedBridge.log(TAG + "sound replace failed: " + t);
+                        logOnce(path, "failed: " + t);
                     }
                 }
             });
-            XposedBridge.log(TAG + "sounds hooked in " + packageName);
+            XposedBridge.log(TAG + "sounds hooked in " + packageName + ", enabled="
+                    + ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS));
         } catch (Throwable t) {
             XposedBridge.log(TAG + "sound hook failed: " + t);
         }
     }
 
+    /**
+     * 미리 컴파일된 SystemUI 에는 load()/setDataSource() 가 호출한 쪽에 합쳐져(인라인) 후킹을 지나치는
+     * 경우가 있을 수 있다. 소리를 여는 메서드의 최적화를 풀어 항상 후킹을 거치게 한다.
+     */
+    static void deoptimizeCallers(ClassLoader cl) {
+        String[][] callers = {
+                {"com.android.systemui.keyguard.KeyguardViewMediator", "setupLocked"},
+                {"com.android.systemui.keyguard.SafeUIKeyguardViewMediator", "setupLocked"},
+                {"com.android.systemui.volume.util.SoundPoolWrapper$makeSound$1", "run"},
+                {"com.android.systemui.screenshot.sep.ScreenshotCaptureSound", "play"},
+                {"com.android.systemui.media.NotificationPlayer$CreationAndCompletionThread", "run"},
+        };
+        Method deoptimize;
+        try {
+            deoptimize = XposedBridge.class.getMethod("deoptimizeMethod", Member.class);
+        } catch (Throwable t) {
+            return; // 이 기능이 없는 Xposed 버전
+        }
+        for (String[] c : callers) {
+            try {
+                for (Method m : cl.loadClass(c[0]).getDeclaredMethods()) {
+                    // 난독화 과정에서 setupLocked$1 처럼 번호가 붙기도 한다
+                    if (m.getName().equals(c[1]) || m.getName().startsWith(c[1] + "$")) {
+                        deoptimize.invoke(null, m);
+                    }
+                }
+            } catch (Throwable t) {
+                XposedBridge.log(TAG + "deoptimize failed (" + c[0] + "): " + t);
+            }
+        }
+    }
+
     /** 바꿀 소리이고 설정이 켜져 있으면 6.1 파일을, 아니면 null 을 돌려준다. */
-    private static AssetFileDescriptor replacement(String path) throws Exception {
+    private static ApkSound replacement(String path) throws Exception {
         String name = match(path);
-        if (name == null || !ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS)) {
+        if (name == null) {
             return null;
         }
-        return assets().openFd("sounds/" + name + EXT);
+        if (!ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS)) {
+            logOnce(path, "option is off");
+            return null;
+        }
+        return ApkSound.open(sModulePath, "assets/sounds/" + name + EXT);
+    }
+
+    private static void logOnce(String path, String result) {
+        String line = "sound " + path + ": " + result;
+        synchronized (LOGGED) {
+            if (!LOGGED.add(line)) {
+                return;
+            }
+        }
+        XposedBridge.log(TAG + line);
     }
 
     static String match(String path) {
@@ -120,17 +177,83 @@ final class SoundHook {
         return null;
     }
 
-    /** 후킹된 앱에는 모듈 패키지가 보이지 않을 수 있어, APK 경로로 직접 연다. */
-    private static synchronized AssetManager assets() throws Exception {
-        if (sAssets == null) {
-            AssetManager am = AssetManager.class.getDeclaredConstructor().newInstance();
-            Object cookie = AssetManager.class.getMethod("addAssetPath", String.class)
-                    .invoke(am, sModulePath);
-            if (Integer.valueOf(0).equals(cookie)) {
-                throw new IllegalStateException("cannot open " + sModulePath);
-            }
-            sAssets = am;
+    /**
+     * 모듈 APK 안에 압축하지 않고 들어 있는 소리의 위치.
+     * 후킹된 앱에는 모듈 패키지가 보이지 않을 수 있고 AssetManager 로 경로를 여는 것은 비공개 API 이므로,
+     * ZIP 목차를 직접 읽어 SoundPool / MediaPlayer 에 넘길 오프셋을 구한다.
+     */
+    static final class ApkSound implements AutoCloseable {
+        private static final int END_SIGNATURE = 0x06054b50;
+        private static final int ENTRY_SIGNATURE = 0x02014b50;
+
+        final RandomAccessFile file;
+        final long offset;
+        final long length;
+
+        private ApkSound(RandomAccessFile file, long offset, long length) {
+            this.file = file;
+            this.offset = offset;
+            this.length = length;
         }
-        return sAssets;
+
+        static ApkSound open(String apk, String entry) throws Exception {
+            if (apk == null) {
+                throw new IllegalStateException("module path is unknown");
+            }
+            RandomAccessFile f = new RandomAccessFile(apk, "r");
+            try {
+                return find(f, entry);
+            } catch (Throwable t) {
+                f.close();
+                throw t;
+            }
+        }
+
+        private static ApkSound find(RandomAccessFile f, String entry) throws Exception {
+            long end = f.length() - 22;
+            long min = Math.max(0, end - 0xFFFF);
+            while (end >= min && int32(f, end) != END_SIGNATURE) {
+                end--;
+            }
+            if (end < min) {
+                throw new IllegalStateException("not a zip file");
+            }
+            int count = int16(f, end + 10);
+            long pos = int32(f, end + 16) & 0xFFFFFFFFL;
+            for (int i = 0; i < count && int32(f, pos) == ENTRY_SIGNATURE; i++) {
+                int nameLength = int16(f, pos + 28);
+                if (nameLength == entry.length()) {
+                    byte[] name = new byte[nameLength];
+                    f.seek(pos + 46);
+                    f.readFully(name);
+                    if (entry.equals(new String(name, "UTF-8"))) {
+                        if (int16(f, pos + 10) != 0) {
+                            throw new IllegalStateException(entry + " is compressed");
+                        }
+                        long length = int32(f, pos + 24) & 0xFFFFFFFFL;
+                        long local = int32(f, pos + 42) & 0xFFFFFFFFL;
+                        long data = local + 30 + int16(f, local + 26) + int16(f, local + 28);
+                        return new ApkSound(f, data, length);
+                    }
+                }
+                pos += 46 + nameLength + int16(f, pos + 30) + int16(f, pos + 32);
+            }
+            throw new FileNotFoundException(entry);
+        }
+
+        private static int int16(RandomAccessFile f, long pos) throws Exception {
+            f.seek(pos);
+            return Short.toUnsignedInt(Short.reverseBytes(f.readShort()));
+        }
+
+        private static int int32(RandomAccessFile f, long pos) throws Exception {
+            f.seek(pos);
+            return Integer.reverseBytes(f.readInt());
+        }
+
+        @Override
+        public void close() throws Exception {
+            file.close();
+        }
     }
 }
