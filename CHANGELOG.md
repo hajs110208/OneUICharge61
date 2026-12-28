@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/hajs110208/OneUICharge61/compare/v1.5.0...v1.6.0) (2026-12-28)
+
+
+### Features
+
+* always show the alarm icon ([2ca3c58](https://github.com/hajs110208/OneUICharge61/commit/2ca3c58fdf5a582744032a45cd0109d8b11dac3c))
+
 # [1.5.0](https://github.com/hajs110208/OneUICharge61/compare/v1.4.0...v1.5.0) (2026-12-28)
 
 
