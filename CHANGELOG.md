@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/hajs110208/OneUICharge61/compare/v1.6.0...v1.7.0) (2026-12-28)
+
+
+### Features
+
+* add One UI settings screen, battery icon toggle and One UI 6.1 system sounds ([319a392](https://github.com/hajs110208/OneUICharge61/commit/319a392f881a32ce72a9438865e1e44bcb2ba720))
+
 # [1.6.0](https://github.com/hajs110208/OneUICharge61/compare/v1.5.0...v1.6.0) (2026-12-28)
 
 
