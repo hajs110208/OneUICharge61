@@ -1,3 +1,15 @@
+# [1.5.0](https://github.com/hajs110208/OneUICharge61/compare/v1.4.0...v1.5.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* respect battery icon visibility from Settings and Good Lock ([4ec3d0f](https://github.com/hajs110208/OneUICharge61/commit/4ec3d0ffe377fc4f213dc3267a7f6f8f8c0372d1))
+
+
+### Features
+
+* restore the battery percentage switch in Settings ([940ea25](https://github.com/hajs110208/OneUICharge61/commit/940ea2567f535d4ae1a439280a37fe7e45f8997a))
+
 # [1.4.0](https://github.com/hajs110208/OneUICharge61/compare/v1.3.0...v1.4.0) (2026-12-27)
 
 
