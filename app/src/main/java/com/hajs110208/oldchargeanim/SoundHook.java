@@ -113,6 +113,39 @@ final class SoundHook {
                     }
                 }
             });
+            // 삼성은 소리 id 마다 음량 종류("stv_lock_screen" 등)를 지정해 크기를 낮춘다.
+            // 6.1 소리에도 똑같이 지정하지 않으면 최대 크기로 재생된다.
+            XposedBridge.hookAllMethods(SoundPool.class, "semSetSituationType", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    // semSetSituationType(int soundID, String type)
+                    Object[] a = param.args;
+                    if (a == null || a.length == 0 || !(a[0] instanceof Integer)) {
+                        return;
+                    }
+                    SoundPool pool = (SoundPool) param.thisObject;
+                    Integer legacy = legacyId(pool, (Integer) a[0]);
+                    if (legacy == null) {
+                        return;
+                    }
+                    try {
+                        Object[] copy = a.clone();
+                        copy[0] = legacy;
+                        Method m = (Method) param.method;
+                        m.setAccessible(true);
+                        m.invoke(pool, copy);
+                    } catch (Throwable t) {
+                        // 음량을 맞출 수 없으면 너무 크게 재생될 수 있으므로 원래 소리를 쓴다
+                        synchronized (PRELOADED) {
+                            Map<Integer, Integer> ids = PRELOADED.get(pool);
+                            if (ids != null) {
+                                ids.remove((Integer) a[0]);
+                            }
+                        }
+                        logOnce("#" + a[0], "volume type failed, keeping the original: " + t);
+                    }
+                }
+            });
             XposedBridge.hookAllMethods(SoundPool.class, "play", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
@@ -122,11 +155,7 @@ final class SoundHook {
                         return;
                     }
                     SoundPool pool = (SoundPool) param.thisObject;
-                    Integer legacy;
-                    synchronized (PRELOADED) {
-                        Map<Integer, Integer> ids = PRELOADED.get(pool);
-                        legacy = ids == null ? null : ids.get((Integer) a[0]);
-                    }
+                    Integer legacy = legacyId(pool, (Integer) a[0]);
                     if (legacy == null || !ModuleOptions.read(ModulePrefs.LEGACY_SOUNDS)) {
                         return;
                     }
@@ -215,6 +244,14 @@ final class SoundHook {
             } catch (Throwable t) {
                 XposedBridge.log(TAG + "deoptimize failed (" + c[0] + "): " + t);
             }
+        }
+    }
+
+    /** 함께 불러 둔 6.1 소리의 id. 없으면 null. */
+    private static Integer legacyId(SoundPool pool, int original) {
+        synchronized (PRELOADED) {
+            Map<Integer, Integer> ids = PRELOADED.get(pool);
+            return ids == null ? null : ids.get(original);
         }
     }
 
