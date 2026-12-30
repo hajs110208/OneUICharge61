@@ -30,8 +30,13 @@ final class ComposeBatteryHook {
     private ComposeBatteryHook() {}
 
     static void install(final ClassLoader cl) {
+        final Class<?> kt;
         try {
-            Class<?> kt = cl.loadClass("com.android.systemui.battery.SamsungBatteryKt");
+            kt = cl.loadClass("com.android.systemui.battery.SamsungBatteryKt");
+        } catch (ClassNotFoundException e) {
+            return; // One UI 8.0 은 Compose 배터리가 없고 BatteryIconHook 만으로 충분하다
+        }
+        try {
             Class<?> av = cl.loadClass("androidx.compose.ui.viewinterop.AndroidView_androidKt");
             final Class<?> fn1 = cl.loadClass("kotlin.jvm.functions.Function1");
             final Object unit = cl.loadClass("kotlin.Unit").getField("INSTANCE").get(null);
@@ -163,10 +168,15 @@ final class ComposeBatteryHook {
 
     /** 이전 충전 애니메이션에 필요하므로 배터리 아이콘 설정과 관계없이 적용한다. */
     static void keepStatusBarOnCharge(final ClassLoader cl) {
+        final Class<?> inter;
+        try {
+            inter = cl.loadClass(
+                    "com.android.systemui.statusbar.pipeline.shared.domain.interactor.SamsungHomeStatusBarInteractor");
+        } catch (ClassNotFoundException e) {
+            return; // One UI 8.0 에는 이 흐름이 없다
+        }
         try {
             // 충전기를 꽂았을 때 상태표시줄을 일시적으로 숨기는 흐름을 항상 false 로 대체
-            Class<?> inter = cl.loadClass(
-                    "com.android.systemui.statusbar.pipeline.shared.domain.interactor.SamsungHomeStatusBarInteractor");
             XposedBridge.hookAllConstructors(inter, new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {

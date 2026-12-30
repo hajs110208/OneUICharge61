@@ -3,6 +3,7 @@ package com.hajs110208.oldchargeanim;
 import android.app.Application;
 import android.content.Context;
 
+import java.lang.reflect.Field;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
@@ -26,6 +27,9 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
  *
  * PowerUiRune.CHARGING_VI_NOW_BAR 는 static final 이라 값을 바꾸기 불안정하므로,
  * 스타일 값이 전달되는 두 생성자의 인자를 Old 로 바꿔치기한다.
+ *
+ * One UI 8.0 에는 위 패키지가 없고 SecPowerUI$Receiver 가 CHARGING_VI_NOW_BAR 를 직접 확인한다.
+ * 바꿔치기할 인자가 없으므로 8.0 에서만 이 값을 false 로 바꾼다.
  */
 public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
 
@@ -51,8 +55,23 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         if (!PKG.equals(lpparam.packageName)) {
             return;
         }
+        if (hasClass(lpparam.classLoader, BASE + "ChargingViStyle")) {
+            forceOldStyle(lpparam.classLoader);
+        } else {
+            forceOldStyleOneUi8(lpparam.classLoader);
+        }
+
+        // 상태표시줄 배터리 아이콘 (One UI 6.1 스타일) - 위 기능과 독립적으로 동작
+        // 화면 구성 도중에 바꾸면 위험하므로 SystemUI 가 시작할 때 한 번만 결정한다
+        installBatteryOnAttach(lpparam.classLoader);
+        ComposeBatteryHook.keepStatusBarOnCharge(lpparam.classLoader);
+
+        // 절전 모드 / VoLTE 상태 아이콘 (One UI 6.1 방식)
+        StatusIconHook.install(lpparam.classLoader);
+    }
+
+    private static void forceOldStyle(final ClassLoader cl) {
         try {
-            final ClassLoader cl = lpparam.classLoader;
             final Class<?> styleClass = XposedHelpers.findClass(BASE + "ChargingViStyle", cl);
             final Object oldStyle = XposedHelpers.getStaticObjectField(styleClass, "Old");
 
@@ -80,14 +99,40 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             // SystemUI 버전이 달라 클래스가 없으면 조용히 무시 (부팅에 영향 없음)
             XposedBridge.log(TAG + "hook failed: " + t);
         }
+    }
 
-        // 상태표시줄 배터리 아이콘 (One UI 6.1 스타일) - 위 기능과 독립적으로 동작
-        // 화면 구성 도중에 바꾸면 위험하므로 SystemUI 가 시작할 때 한 번만 결정한다
-        installBatteryOnAttach(lpparam.classLoader);
-        ComposeBatteryHook.keepStatusBarOnCharge(lpparam.classLoader);
+    /** 값을 읽는 SecPowerUI 가 만들어진 직후(충전기 연결을 처리하기 전)에 한 번 바꾼다. */
+    private static void forceOldStyleOneUi8(final ClassLoader cl) {
+        try {
+            XposedBridge.hookAllConstructors(
+                    XposedHelpers.findClass("com.android.systemui.power.SecPowerUI", cl),
+                    new XC_MethodHook() {
+                        @Override
+                        protected void afterHookedMethod(MethodHookParam param) {
+                            try {
+                                Field nowBar = cl.loadClass("com.android.systemui.PowerUiRune")
+                                        .getField("CHARGING_VI_NOW_BAR");
+                                nowBar.setAccessible(true);
+                                nowBar.setBoolean(null, false);
+                                XposedBridge.log(TAG + "charging style forced to Old (One UI 8.0), now bar="
+                                        + nowBar.getBoolean(null));
+                            } catch (Throwable t) {
+                                XposedBridge.log(TAG + "charging style change failed: " + t);
+                            }
+                        }
+                    });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + "charging style hook failed: " + t);
+        }
+    }
 
-        // 절전 모드 / VoLTE 상태 아이콘 (One UI 6.1 방식)
-        StatusIconHook.install(lpparam.classLoader);
+    private static boolean hasClass(ClassLoader cl, String name) {
+        try {
+            cl.loadClass(name);
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
     }
 
     /** 저장된 설정을 읽으려면 컨텍스트가 필요하므로 Application.attach() 직전(SystemUI 초기화 전)에 설치한다. */

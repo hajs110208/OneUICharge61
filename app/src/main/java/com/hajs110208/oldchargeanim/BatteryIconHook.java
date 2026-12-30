@@ -32,6 +32,10 @@ import de.robv.android.xposed.XposedHelpers;
  *   3) BatteryMeterView.scaleBatteryMeterViewsLegacy()  -> 아이콘 View 크기를 6.1 값(8x14dp)으로
  *   4) BatteryMeterView.updateShowPercent/updatePercentText/onDarkChangedLegacy
  *                                                       -> 아이콘 왼쪽 퍼센트 TextView 관리
+ *
+ * One UI 8.0 도 같은 View 구조지만 다음이 다르다. (sOneUi8)
+ *   - "배터리 아이콘 숨김" 설정과 mNotShowBatteryBackgroundSamsungSetting 필드가 없다
+ *   - 상태표시줄 시계가 Clock 이 아니다. 대신 배터리 뷰가 6.1 처럼 아이콘/글자 색을 직접 계산하므로 그 값을 쓴다
  * umok
  */
 final class BatteryIconHook {
@@ -43,6 +47,11 @@ final class BatteryIconHook {
     private static final java.util.Set<TextView> CLOCKS = java.util.Collections.newSetFromMap(new WeakHashMap<TextView, Boolean>());
     private static final Map<Object, Integer> BATTERY_TINTS = new WeakHashMap<>();
 
+    private static final String HIDE_ICON_FIELD = "mNotShowBatteryBackgroundSamsungSetting";
+
+    /** One UI 8.0 의 BatteryMeterView 인지. install() 에서 한 번 정한다. */
+    private static volatile boolean sOneUi8;
+
     private BatteryIconHook() {}
 
     static void install(ClassLoader cl) {
@@ -50,10 +59,14 @@ final class BatteryIconHook {
             Class<?> drawableCls = XposedHelpers.findClass(BASE + "SamsungBatteryMeterDrawable", cl);
             Class<?> viewCls = XposedHelpers.findClass(BASE + "BatteryMeterView", cl);
 
+            sOneUi8 = !hasField(viewCls, HIDE_ICON_FIELD);
+
             hookDrawable(drawableCls);
             hookView(viewCls);
-            hookClock(cl);
-            XposedBridge.log(TAG + "battery icon hooked (6.1 style)");
+            if (!sOneUi8) {
+                hookClock(cl);
+            }
+            XposedBridge.log(TAG + "battery icon hooked (6.1 style" + (sOneUi8 ? ", One UI 8.0)" : ")"));
         } catch (Throwable t) {
             XposedBridge.log(TAG + "battery icon hook failed: " + t);
         }
@@ -68,7 +81,7 @@ final class BatteryIconHook {
                 try {
                     if (param.args != null && param.args.length == 1
                             && param.args[0] instanceof Canvas
-                            && LegacyBatteryRenderer.draw(param.thisObject, (Canvas) param.args[0], clockColor(param.thisObject))) {
+                            && LegacyBatteryRenderer.draw(param.thisObject, (Canvas) param.args[0], iconColor(param.thisObject))) {
                         param.setResult(null); // 원래 draw 생략
                     }
                 } catch (Throwable t) {
@@ -100,6 +113,14 @@ final class BatteryIconHook {
         });
     }
 
+    /** 아이콘에 쓸 색. 0 이면 드로어블이 가진 원래 색을 쓴다. */
+    private static int iconColor(Object drawable) throws Exception {
+        if (!sOneUi8) {
+            return clockColor(drawable);
+        }
+        return getBool(drawable, "shouldShowGrayIcon") ? getInt(drawable, "grayIconColor") : 0;
+    }
+
     private static float density(Object drawable) throws Exception {
         Field f = drawable.getClass().getField("context");
         android.content.Context ctx = (android.content.Context) f.get(drawable);
@@ -112,7 +133,12 @@ final class BatteryIconHook {
         XC_MethodHook afterLayoutScale = new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
-                safe(() -> applyIconSize((View) param.thisObject));
+                safe(() -> {
+                    applyIconSize((View) param.thisObject);
+                    if (sOneUi8) {
+                        syncPercentView((View) param.thisObject); // 화면 배율이 바뀌면 글자 크기도 맞춘다
+                    }
+                });
             }
         };
         XposedBridge.hookAllMethods(viewCls, "scaleBatteryMeterViewsLegacy", afterLayoutScale);
@@ -126,7 +152,11 @@ final class BatteryIconHook {
         XposedBridge.hookAllMethods(viewCls, "updateShowPercent", syncPercent);
         XposedBridge.hookAllMethods(viewCls, "updatePercentText", syncPercent);
         XposedBridge.hookAllMethods(viewCls, "onDarkChangedLegacy", syncPercent);
-        XposedBridge.hookAllMethods(viewCls, "onDarkChanged", new XC_MethodHook() {
+        if (sOneUi8) {
+            // 알림창 헤더처럼 onDarkChanged 를 거치지 않고 색만 바꾸는 경로도 있다
+            XposedBridge.hookAllMethods(viewCls, "updateColors", syncPercent);
+        }
+        if (!sOneUi8) XposedBridge.hookAllMethods(viewCls, "onDarkChanged", new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
                 try {
@@ -199,7 +229,7 @@ final class BatteryIconHook {
         }
         LinearLayout root = (LinearLayout) view;
 
-        boolean notShowBg = getBool(view, "mNotShowBatteryBackgroundSamsungSetting");
+        boolean notShowBg = !sOneUi8 && getBool(view, HIDE_ICON_FIELD);
         int mode = getInt(view, "mShowPercentMode");
         boolean direct = getBool(view, "mIsDirectPowerMode");
         boolean show = ((BatterySettings.showPercent(view.getContext()) && mode != 2)
@@ -251,6 +281,11 @@ final class BatteryIconHook {
         int level = getInt(view, "mLevel");
         tv.setText(level >= 0 ? level + "%" : "");
 
+        if (sOneUi8) {
+            tv.setTextColor(getBool(view, "mIsGrayColor")
+                    ? getInt(view, "mGrayColor") : getInt(view, "mTextColor"));
+            return;
+        }
         Integer tint = BATTERY_TINTS.get(view);
         int color = tint != null ? tint : clockColor(view);
         if (tint == null && color == 0) color = getInt(view, "mTextColor");
@@ -367,6 +402,15 @@ final class BatteryIconHook {
             a.run();
         } catch (Throwable t) {
             XposedBridge.log(TAG + "battery view update failed: " + t);
+        }
+    }
+
+    private static boolean hasField(Class<?> c, String name) {
+        try {
+            c.getField(name);
+            return true;
+        } catch (NoSuchFieldException e) {
+            return false;
         }
     }
 

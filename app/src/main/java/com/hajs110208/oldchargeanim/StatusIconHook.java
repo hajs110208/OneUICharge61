@@ -155,8 +155,7 @@ final class StatusIconHook {
                         powerSave.update();
                     }
                     // 통신사 변경 때 SystemUI 가 쓰는 것과 같은 방법으로 숨김 여부를 다시 계산한다
-                    controller.getClass().getMethod("refreshIconGroups", int.class)
-                            .invoke(controller, Display.DEFAULT_DISPLAY);
+                    refreshIconGroups(controller);
                 } catch (Throwable t) {
                     XposedBridge.log(TAG + "icon refresh failed: " + t);
                 }
@@ -170,6 +169,18 @@ final class StatusIconHook {
         } else {
             context.registerReceiver(receiver, filter, ModulePrefs.PERMISSION, null);
         }
+    }
+
+    private static void refreshIconGroups(Object controller) throws Exception {
+        Method byDisplay;
+        try {
+            byDisplay = controller.getClass().getMethod("refreshIconGroups", int.class);
+        } catch (NoSuchMethodException e) {
+            // One UI 8.0 은 화면 구분 없이 모든 그룹을 갱신한다
+            controller.getClass().getMethod("refreshIconGroups").invoke(controller);
+            return;
+        }
+        byDisplay.invoke(controller, Display.DEFAULT_DISPLAY);
     }
 
     /** 절전 상태에 맞춰 아이콘을 켜고 끈다. (6.1 과 같이 긴급 모드에서는 숨김) */

@@ -13,6 +13,7 @@ import de.robv.android.xposed.XposedBridge;
  * 스위치(show_battery_percent)와 컨트롤러는 새 버전에도 그대로 있고 display_battery_percentage 를 읽고 쓴다.
  * 다만 getAvailabilityStatus() 가 One UI 8.0(ro.build.version.oneui 80000)보다 높으면
  * UNSUPPORTED_ON_DEVICE 를 반환해 숨겨지므로, 이 결과만 이전 버전의 값으로 바꾼다.
+ * One UI 8.0 에서는 원래 스위치가 보이므로 결과를 그대로 둔다.
  */
 final class SettingsHook {
 

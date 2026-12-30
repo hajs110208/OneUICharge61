@@ -1,7 +1,7 @@
 # One UI 6.1 status bar (LSPosed 모듈)
 
 
-# !!! One UI 9 ONLY !!!
+# !!! One UI 9 / One UI 8.0 ONLY !!!
 ## Other versions are untested. Battery icon breaks in One UI 8.5 (according to user's report)
 
 SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기능을 적용합니다. 각 기능은 서로 독립적으로 동작합니다.
@@ -9,6 +9,7 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 ## 1. 이전 충전 애니메이션
 새 방식(NowBar/Indicator) 대신 `ChargingViStyle.Old` → `ChargerAnimationView`(Lottie `charging_l*.json`)을 표시합니다.
 - 후킹: `ChargingAnimationController$BatteryInputs.<init>`, `AnimationSnapshot.<init>` 의 `ChargingViStyle` 인자를 `Old`로 교체
+- One UI 8.0: 위 클래스가 없으므로 `PowerUiRune.CHARGING_VI_NOW_BAR` 를 `false` 로 변경
 
 ## 2. 상태표시줄 배터리 아이콘 (One UI 6.1 스타일)
 가로형 아이콘 + 아이콘 안 퍼센트(8.5) → 세로형 아이콘(8x14dp) + 왼쪽 퍼센트 텍스트(6.1)
@@ -16,7 +17,8 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
   (위 캡 + 아래 바닥 + 레벨 막대, 충전 번개 그라데이션, 4% 이하 경고 기호, 배터리 정보 없음 "X")
 - `getIntrinsicWidth/Height`, `BatteryMeterView.scaleBatteryMeterViewsLegacy()` 로 6.1 크기 적용
 - `BatteryMeterView.updateShowPercent/updatePercentText/onDarkChangedLegacy` 후킹으로 퍼센트 TextView 추가
-- 그리기에서 예외가 나면 원래 8.5 `draw()` 로 폴백
+- 그리기에서 예외가 나면 원래 `draw()` 로 폴백
+- One UI 8.0 은 상태표시줄, 잠금화면, 알림창 배터리가 모두 이 `BatteryMeterView` 이므로 전부 바뀝니다.
 
 적용 범위: **상단 상태표시줄**(`system_icons.xml`의 `BatteryMeterView`). 잠금화면 상태표시줄(Compose)과 AOD는 바꾸지 않습니다.
 6.1의 블링크(배터리 과열 시 깜빡임)와 Defender 방패 아이콘 변형은 구현하지 않았습니다.
@@ -32,6 +34,7 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 ## 4. 설정의 배터리 잔량 표시 스위치
 - One UI 8.0 이후 숨겨진 **배터리 잔량 표시** 스위치를 상태표시줄 설정 화면에 다시 표시합니다.
 - 후킹: 설정 앱의 `StatusBarBatteryPercentageController.getAvailabilityStatus()` (LSPosed 범위에 **설정** 필요)
+- One UI 8.0 에는 이 스위치가 원래 있으므로 후킹하지 않아도 보이며, 6.1 배터리 아이콘도 이 스위치를 따릅니다.
 
 ## 5. One UI 6.1 시스템 사운드 (기본 꺼짐)
 - 충전, 고속 충전, 배터리 부족, 잠금, 잠금 해제, 음량 조절, 화면 캡처, 무음 해제, 카메라 소리를 6.1 파일(`assets/sounds`)로 바꿉니다.
@@ -56,7 +59,8 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 ## 동작 확인
 `logcat`에서 `[OldChargeAnim]` 검색:
 - `hooked, charging style forced to Old` — 충전 애니메이션 후킹 성공
-- `battery icon hooked (6.1 style)` — 배터리 아이콘 후킹 성공
+- `charging style forced to Old (One UI 8.0), now bar=false` — One UI 8.0 충전 애니메이션 변경 성공
+- `battery icon hooked (6.1 style)` — 배터리 아이콘 후킹 성공 (One UI 8.0 에서는 `6.1 style, One UI 8.0`)
 - `sounds hooked in <패키지>` — 시스템 사운드 후킹 성공
 - `options saved: ...` — 설정 화면에서 바꾼 값이 SystemUI에 저장됨
 - `legacy battery=..., legacy sounds=...` — SystemUI가 시작할 때 읽은 설정
