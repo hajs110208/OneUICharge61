@@ -262,8 +262,11 @@ final class BatteryIconHook {
             tv.setIncludeFontPadding(false);
             LegacyBatteryView.applyPercentTypeface(tv);
             tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            // 6.1 은 배터리 뷰가 상태표시줄 높이를 채워 MATCH_PARENT 를 썼지만 8.0 은 wrap_content 라서,
+            // 그대로 두면 글자가 아이콘 높이(14dp)에 갇혀 아래로 밀리고 잘린다
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.gravity = Gravity.CENTER_VERTICAL;
             lp.setMarginEnd(Math.round(2f * density)); // battery_level_margin_end (6.1)
             root.addView(tv, 0, lp);
             PERCENT_VIEWS.put(view, tv);
