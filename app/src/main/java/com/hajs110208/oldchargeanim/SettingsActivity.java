@@ -16,7 +16,6 @@ import android.widget.TextView;
 public class SettingsActivity extends Activity {
 
     private SharedPreferences prefs;
-    private boolean active;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,7 +23,6 @@ public class SettingsActivity extends Activity {
         setContentView(R.layout.activity_settings);
         openPrefs();
 
-        findViewById(R.id.inactive_notice).setVisibility(active ? View.GONE : View.VISIBLE);
         bindRow(R.id.row_battery, ModulePrefs.LEGACY_BATTERY,
                 R.string.legacy_battery, R.string.legacy_battery_summary);
         bindRow(R.id.row_power_save, ModulePrefs.POWER_SAVE,
@@ -39,23 +37,19 @@ public class SettingsActivity extends Activity {
                 R.string.legacy_sounds, R.string.legacy_sounds_summary);
         bindRestart();
         bindTitle();
-        if (active) {
-            notifySystemUi(ModulePrefs.ACTION_CHANGED); // 이전 버전에서 저장한 값도 전달되도록
-        }
+        notifySystemUi(ModulePrefs.ACTION_CHANGED); // 이전 버전에서 저장한 값도 전달되도록
     }
 
     /**
-     * LSPosed 는 활성화된 모듈 앱에서만 MODE_WORLD_READABLE 을 허용하고, 그 파일을 SystemUI 에서 읽게 해 준다.
-     * 비활성 상태면 SecurityException 이 나므로 활성화 여부도 함께 알 수 있다.
+     * LSPosed 가 허용하면 SystemUI 에서도 읽을 수 있는 파일로 연다.
+     * 허용하지 않아도 설정값은 notifySystemUi() 로 전달되므로 일반 파일로 열어 그대로 쓴다.
      */
     @SuppressWarnings("deprecation")
     private void openPrefs() {
         try {
             prefs = getSharedPreferences(ModulePrefs.FILE, Context.MODE_WORLD_READABLE);
-            active = true;
         } catch (SecurityException e) {
             prefs = getSharedPreferences(ModulePrefs.FILE, Context.MODE_PRIVATE);
-            active = false;
         }
     }
 
@@ -68,9 +62,6 @@ public class SettingsActivity extends Activity {
         // 행마다 같은 id 를 쓰므로 자동 상태 복원을 끄고 저장된 값만 사용한다
         sw.setSaveEnabled(false);
         sw.setChecked(prefs.getBoolean(key, ModulePrefs.defaultValue(key)));
-        row.setEnabled(active);
-        sw.setEnabled(active);
-        row.setAlpha(active ? 1f : 0.4f);
         row.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
@@ -92,8 +83,6 @@ public class SettingsActivity extends Activity {
 
     private void bindRestart() {
         View row = findViewById(R.id.row_restart);
-        row.setEnabled(active);
-        row.setAlpha(active ? 1f : 0.4f);
         row.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle(R.string.restart_system_ui)
                 .setMessage(R.string.restart_message)

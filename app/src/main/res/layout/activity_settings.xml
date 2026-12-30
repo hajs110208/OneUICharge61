@@ -55,22 +55,6 @@
                 android:textSize="34sp" />
 
             <TextView
-                android:id="@+id/inactive_notice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:background="@drawable/oui_card"
-                android:fontFamily="sec"
-                android:paddingStart="20dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="20dp"
-                android:paddingBottom="16dp"
-                android:text="@string/inactive_notice"
-                android:textColor="@color/oui_text_primary"
-                android:textSize="15sp"
-                android:visibility="gone" />
-
-            <TextView
                 style="@style/OneUiHeader"
                 android:text="@string/battery_header" />
 
