@@ -1,3 +1,10 @@
+## [1.8.2](https://github.com/hajs110208/OneUICharge61/compare/v1.8.1...v1.8.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* 6.1 시스템 사운드를 원래 소리와 같은 크기로 재생 ([76f6274](https://github.com/hajs110208/OneUICharge61/commit/76f6274cad180e33acf1cf6f5fa1a911edaf84ae))
+
 ## [1.8.1](https://github.com/hajs110208/OneUICharge61/compare/v1.8.0...v1.8.1) (2026-12-30)
 
 
