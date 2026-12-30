@@ -38,7 +38,10 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 
 ## 5. One UI 6.1 시스템 사운드 (기본 꺼짐)
 - 충전, 고속 충전, 배터리 부족, 잠금, 잠금 해제, 음량 조절, 화면 캡처, 무음 해제, 카메라 소리를 6.1 파일(`assets/sounds`)로 바꿉니다.
-- 후킹: `SoundPool.load(String, int)`, `SoundPool.play()`, `MediaPlayer.setDataSource()` — LSPosed 범위에 있는 앱에서만 동작
+- 후킹: `SoundPool.load(String, int)`, `SoundPool.play()`, `MediaPlayer.setDataSource()`, `MediaPlayer.setVolume()` — LSPosed 범위에 있는 앱에서만 동작
+- 6.1 소리는 원래 소리와 같은 크기로 재생합니다. 기기의 원래 파일과 6.1 파일의 크기를 재서 6.1 소리가 더 크면 그만큼 줄이고,
+  재지 못하면 작게(25%) 재생합니다. 시스템 음량을 바꾸면 원래 소리처럼 함께 바뀝니다.
+- One UI 8.0 은 화면 캡처에 다른 파일(`Shutter.ogg`)을 쓰므로 화면 캡처 소리는 바뀌지 않습니다.
 - 무음 해제와 카메라 소리는 시스템 UI가 재생하지 않으므로 범위에 **시스템 프레임워크**, **카메라**가 필요합니다.
   카메라 앱이 네이티브 코드로 재생하는 소리는 바꿀 수 없습니다.
 
@@ -64,7 +67,8 @@ SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기
 - `sounds hooked in <패키지>` — 시스템 사운드 후킹 성공
 - `options saved: ...` — 설정 화면에서 바꾼 값이 SystemUI에 저장됨
 - `legacy battery=..., legacy sounds=...` — SystemUI가 시작할 때 읽은 설정
-- `sound <경로>: loaded 6.1 sound` / `sound #n: played 6.1 sound` / `replaced` — 6.1 소리를 불러옴 / 재생함 (`option is off`는 설정 꺼짐, `failed`는 오류)
+- `sound <경로>: loaded 6.1 sound` / `played 6.1 sound` / `replaced` — 6.1 소리를 불러옴 / 재생함 (`option is off`는 설정 꺼짐, `failed`는 오류)
+- `sound <경로>: loudness original ... dB, 6.1 ... dB, volume x...` — 원래 소리와 6.1 소리의 크기, 6.1 소리에 곱한 배율
 - `settings hooked (battery percentage switch)` — 설정 앱 후킹 성공
 - `status icons hooked (power save, VoLTE)` — 상태 아이콘 후킹 성공
 - `bluetooth connected slot: ...` — 블루투스 연결됨 아이콘 슬롯 확인
