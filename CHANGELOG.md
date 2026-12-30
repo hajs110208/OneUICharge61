@@ -1,3 +1,10 @@
+## [1.8.1](https://github.com/hajs110208/OneUICharge61/compare/v1.8.0...v1.8.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* One UI 8.0에서 배터리 잔량 글자가 아래로 밀려 잘리던 문제 수정 ([ec2ecf0](https://github.com/hajs110208/OneUICharge61/commit/ec2ecf0e1cd3a65727419b48a671f75410446e27))
+
 # [1.8.0](https://github.com/hajs110208/OneUICharge61/compare/v1.7.5...v1.8.0) (2026-12-30)
 
 
