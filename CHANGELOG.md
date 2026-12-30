@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/hajs110208/OneUICharge61/compare/v1.7.5...v1.8.0) (2026-12-30)
+
+
+### Features
+
+* One UI 8.0 지원 추가 ([f015f65](https://github.com/hajs110208/OneUICharge61/commit/f015f655951f734bd6265d1edf57490b79761778))
+
 ## [1.7.5](https://github.com/hajs110208/OneUICharge61/compare/v1.7.4...v1.7.5) (2026-12-28)
 
 
