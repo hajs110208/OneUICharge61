@@ -1,3 +1,10 @@
+## [1.8.3](https://github.com/hajs110208/OneUICharge61/compare/v1.8.2...v1.8.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* 모듈 활성화 감지를 없애고 항상 설정할 수 있게 변경 ([cacacc5](https://github.com/hajs110208/OneUICharge61/commit/cacacc540722b20fb1c170e96a8992f94d88e00f))
+
 ## [1.8.2](https://github.com/hajs110208/OneUICharge61/compare/v1.8.1...v1.8.2) (2026-12-30)
 
 
