@@ -1,7 +1,7 @@
 # One UI 6.1 status bar (LSPosed 모듈)
 
 
-# !!! One UI 9 / One UI 8.0 ONLY !!!
+# !!! One UI 9 / One UI 8.0 / One UI 7.0 ONLY !!!
 ## Other versions are untested. Battery icon breaks in One UI 8.5 (according to user's report)
 
 SystemUI(`com.android.systemui`)와 설정(`com.android.settings`)에 아래 기능을 적용합니다. 각 기능은 서로 독립적으로 동작합니다.
